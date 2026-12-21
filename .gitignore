@@ -45,3 +45,5 @@ next-env.d.ts
 /backups
 !.env.example
 /.playwright-mcp
+.vercel
+.env*
