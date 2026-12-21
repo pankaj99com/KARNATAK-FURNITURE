@@ -6,10 +6,19 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const b = getBrand();
-  return { title: { default: b.name, template: `%s · ${b.name}` }, description: b.tagline, icons: b.favicon ? [{ url: b.favicon }] : undefined };
+  return {
+    title: { default: b.name, template: `%s · ${b.name}` },
+    description: b.tagline,
+    applicationName: b.name,
+    icons: { icon: b.favicon ? [{ url: b.favicon }] : undefined, apple: [{ url: "/icons/apple-180", sizes: "180x180" }] },
+    appleWebApp: { capable: true, title: b.name, statusBarStyle: "default" },
+    formatDetection: { telephone: false },
+  };
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export function generateViewport(): Viewport {
+  return { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: getBrand().colors.dark };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const b = getBrand();

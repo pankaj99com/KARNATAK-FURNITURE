@@ -91,7 +91,17 @@ All formulas are pure functions in `src/lib/calc/` and covered by `tests/calc.te
 
 **Check before go-live:** with the sample figures, ₹4.38 lakh of monthly overheads spread over about 1,200 sq ft is about **₹365/sq ft**, not the ₹40 default. Once a month of real salaries, expenses and completed jobs is recorded, prices switch to the real overhead automatically. Look at the Price master after the first month.
 
-## 5. Roles
+## 5. Install on phones (PWA)
+
+The staff app installs like a native app, with its icon on the home screen, full screen and no browser bar.
+
+- **Android (Chrome/Edge):** open the site and tap **Install app** on the login page (or in the menu). Chrome's ⋮ menu → *Install app* works too.
+- **iPhone/iPad (Safari):** tap **Install app** for the steps: Share → *Add to Home Screen* → Add.
+- The installed app opens at `/admin`. Long-press the icon for shortcuts: Production board, New enquiry, New quote.
+- Name, colours and icons come from the brand config and logo (`/app.webmanifest`, `/icons/*`), so every client gets their own branded app with no extra files.
+- The service worker (`public/sw.js`) caches only static files and an offline screen. Business data is never stored on the phone.
+
+## 6. Roles
 
 | | admin | sales | store | supervisor | worker |
 |---|---|---|---|---|---|
@@ -106,7 +116,7 @@ All formulas are pure functions in `src/lib/calc/` and covered by `tests/calc.te
 
 Checked on the server in every page, action and API route (`src/lib/permissions.ts`).
 
-## 6. Security
+## 7. Security
 
 - bcrypt passwords, signed HTTP-only session cookie (12 h), forced password change on first login, and a lockout after 5 failed logins in 15 minutes.
 - Changing a password or a user's role signs that user out everywhere.

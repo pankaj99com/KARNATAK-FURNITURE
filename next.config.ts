@@ -16,11 +16,18 @@ const csp = [
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
-  // Brand configs are read from disk at runtime; make sure Vercel bundles them.
-  outputFileTracingIncludes: { "/**/*": ["./brands/**/*"] },
+  // Brand configs and logos are read from disk at runtime (config + app icons); make sure Vercel bundles them.
+  outputFileTracingIncludes: { "/**/*": ["./brands/**/*", "./public/brands/**/*"] },
   poweredByHeader: false,
   async headers() {
     return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
       {
         source: "/:path*",
         headers: [

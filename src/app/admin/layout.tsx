@@ -4,6 +4,9 @@ import { getBrand } from "@/lib/config";
 import { requirePage } from "@/lib/auth";
 import { can, type Permission } from "@/lib/permissions";
 import { logout } from "@/server/actions/auth";
+import { InstallApp } from "@/components/InstallApp";
+
+export const metadata = { manifest: "/app.webmanifest" };
 
 const NAV: { href: string; label: string; perm: Permission; feature?: "onlineStore" }[] = [
   { href: "/admin", label: "Dashboard", perm: "dashboard" },
@@ -54,6 +57,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const userBlock = (
     <div className="border-t border-white/15 p-3 text-sm text-white/80">
+      <div className="-mx-3 mb-2">
+        <InstallApp appName={b.name} variant="sidebar" />
+      </div>
       <div className="font-semibold text-white">{user.name}</div>
       <div className="mb-2 capitalize">{user.role}</div>
       <div className="flex gap-2">
@@ -82,7 +88,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {nav}
         {userBlock}
       </details>
-      <main className="min-w-0 flex-1 p-4 lg:p-6">{children}</main>
+      <main className="min-w-0 flex-1 p-4 lg:p-6">
+        <div className="lg:hidden">
+          <InstallApp appName={b.name} />
+        </div>
+        {children}
+      </main>
     </div>
   );
 }
