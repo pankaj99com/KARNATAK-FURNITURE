@@ -146,6 +146,8 @@ Customers, suppliers and workers get their own ledger automatically (under Sundr
 
 **Reports:** Day Book, ledger statements with running balance, Trial Balance, Trading + Profit & Loss and Balance Sheet in Tally's layout, party-wise and bill-wise outstandings with ageing, GSTR-1 (B2B, B2C, HSN) and GSTR-3B summaries, cash/bank balances. Closing stock = raw materials + trading items at average cost.
 
+**Boards** (`/admin/boards`): read-only Kanban views with a count and total per column. Sales pipeline (New → Contacted → Quoted → Won/Lost), Orders (Open → In production → Ready → Dispatched), Collections (customers by age of oldest unpaid bill), Supplier payments (Overdue / This week / Later), Bills (Unpaid / Part-paid / Paid / Cancelled for a month), Stock (Out / Below reorder / Slow-moving / OK). Each role sees only the boards it has rights to; cards open the record.
+
 **Moving from Tally:** upload the masters Excel (Groups + Ledgers sheets) in **Accounts → Tally import**. Tally's groups, custom groups, all ledgers, addresses, GSTINs and states are imported; Sundry Debtors become customers and Sundry Creditors become suppliers. Vouchers are not imported: enter opening balances on each ledger (and item/material opening stock) as on your start date. The Trial Balance shows any opening difference until they agree.
 
 ## 8. Security

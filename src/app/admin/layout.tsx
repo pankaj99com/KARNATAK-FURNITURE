@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getBrand } from "@/lib/config";
 import { requirePage } from "@/lib/auth";
 import { can, type Permission } from "@/lib/permissions";
+import { boardsFor } from "@/lib/boards";
 import { logout } from "@/server/actions/auth";
 import { InstallApp } from "@/components/InstallApp";
 
@@ -36,6 +37,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const items = NAV.filter((n) => can(user.role, n.perm));
   if (!can(user.role, "billing.sale") && can(user.role, "billing.purchase")) items.splice(1, 0, { href: "/admin/billing", label: "Billing", perm: "billing.purchase" });
   if (can(user.role, "accounts.view") && !can(user.role, "sales.manage")) items.push({ href: "/admin/customers", label: "Customers", perm: "accounts.view" });
+  if (boardsFor(user.role).length) items.splice(Math.min(items.length, can(user.role, "dashboard") ? 1 : 0), 0, { href: "/admin/boards", label: "Boards", perm: "dashboard" });
   if (user.role === "worker") items.push({ href: `/admin/workers/${user.workerId ?? 0}`, label: "My pay", perm: "workers.ownLedger" });
 
   const nav = (
