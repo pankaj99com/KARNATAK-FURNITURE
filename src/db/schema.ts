@@ -22,7 +22,7 @@ export const users = pgTable("users", {
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
-  role: text("role", { enum: ["admin", "sales", "store", "supervisor", "worker"] }).notNull(),
+  role: text("role", { enum: ["admin", "accounts", "cashier", "sales", "store", "supervisor", "worker"] }).notNull(),
   stageIds: jsonb("stage_ids").$type<string[]>().notNull().default([]),
   workerId: integer("worker_id"),
   active: boolean("active").notNull().default(true),
@@ -249,6 +249,7 @@ export const stockMovements = pgTable(
     valuePaise: money("value_paise"),
     orderId: integer("order_id"),
     purchaseId: integer("purchase_id"),
+    billId: integer("bill_id"),
     date: date("date").notNull(),
     note: text("note"),
   },
@@ -374,6 +375,207 @@ export const invoices = pgTable(
     date: date("date").notNull(),
   },
   (t) => [uniqueIndex("invoices_number").on(t.number), uniqueIndex("invoices_order").on(t.orderId)],
+);
+
+/* ---------- Accounting (Tally-style double entry) ---------- */
+
+export const accountGroups = pgTable("account_groups", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  parentId: integer("parent_id"),
+  nature: text("nature", { enum: ["asset", "liability", "income", "expense"] }).notNull(),
+  affectsGrossProfit: boolean("affects_gross_profit").notNull().default(false),
+  reserved: boolean("reserved").notNull().default(false),
+  sort: integer("sort").notNull().default(0),
+});
+
+export const ledgers = pgTable(
+  "ledgers",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    groupId: integer("group_id").notNull(),
+    /** Opening balance in paise: positive = Dr, negative = Cr. */
+    openingPaise: bigint("opening_paise", { mode: "number" }).notNull().default(0),
+    mailingName: text("mailing_name"),
+    address: text("address"),
+    state: text("state"),
+    stateCode: text("state_code"),
+    pincode: text("pincode"),
+    gstin: text("gstin"),
+    gstRegType: text("gst_reg_type"),
+    mobile: text("mobile"),
+    email: text("email"),
+    gstDutyHead: text("gst_duty_head"),
+    taxRatePercent: doublePrecision("tax_rate_percent"),
+    billwise: boolean("billwise").notNull().default(false),
+    creditDays: integer("credit_days"),
+    customerId: integer("customer_id"),
+    supplierId: integer("supplier_id"),
+    workerId: integer("worker_id"),
+    /** Key of a ledger the app posts to automatically (cash, bank, sales, …). */
+    system: text("system"),
+    tallyGuid: text("tally_guid"),
+    active: boolean("active").notNull().default(true),
+    createdAt: created(),
+  },
+  (t) => [
+    uniqueIndex("ledgers_name").on(t.name),
+    uniqueIndex("ledgers_system").on(t.system),
+    index("ledgers_group").on(t.groupId),
+    index("ledgers_customer").on(t.customerId),
+    index("ledgers_supplier").on(t.supplierId),
+  ],
+);
+
+export const VOUCHER_TYPES = ["sales", "purchase", "receipt", "payment", "contra", "journal", "credit_note", "debit_note"] as const;
+export type VoucherType = (typeof VOUCHER_TYPES)[number];
+
+export const vouchers = pgTable(
+  "vouchers",
+  {
+    id: serial("id").primaryKey(),
+    type: text("type", { enum: VOUCHER_TYPES }).notNull(),
+    number: text("number").notNull(),
+    date: date("date").notNull(),
+    narration: text("narration").notNull().default(""),
+    partyLedgerId: integer("party_ledger_id"),
+    amountPaise: money("amount_paise"),
+    /** What created the voucher (bill, customer_payment, expense, …). Null = entered by hand. */
+    sourceType: text("source_type"),
+    sourceId: text("source_id"),
+    createdBy: integer("created_by"),
+    createdAt: created(),
+  },
+  (t) => [index("vouchers_date").on(t.date), uniqueIndex("vouchers_source").on(t.sourceType, t.sourceId), uniqueIndex("vouchers_number").on(t.type, t.number)],
+);
+
+export const voucherEntries = pgTable(
+  "voucher_entries",
+  {
+    id: serial("id").primaryKey(),
+    voucherId: integer("voucher_id").notNull(),
+    ledgerId: integer("ledger_id").notNull(),
+    drPaise: money("dr_paise"),
+    crPaise: money("cr_paise"),
+    billRef: text("bill_ref"),
+  },
+  (t) => [index("voucher_entries_voucher").on(t.voucherId), index("voucher_entries_ledger").on(t.ledgerId)],
+);
+
+/* ---------- Trading items & counter billing ---------- */
+
+export const items = pgTable("items", {
+  id: serial("id").primaryKey(),
+  sku: text("sku").notNull().unique(),
+  name: text("name").notNull(),
+  category: text("category").notNull().default("General"),
+  unit: text("unit").notNull().default("pcs"),
+  hsnCode: text("hsn_code").notNull().default(""),
+  gstRatePercent: doublePrecision("gst_rate_percent").notNull().default(18),
+  /** Selling rate before GST. */
+  salePricePaise: money("sale_price_paise"),
+  purchasePricePaise: money("purchase_price_paise"),
+  avgCostPaise: money("avg_cost_paise"),
+  reorderLevel: doublePrecision("reorder_level").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdAt: created(),
+});
+
+export const itemMovements = pgTable(
+  "item_movements",
+  {
+    id: serial("id").primaryKey(),
+    itemId: integer("item_id").notNull(),
+    type: text("type", { enum: ["opening", "purchase", "sale", "sale_return", "purchase_return", "adjustment"] }).notNull(),
+    quantity: doublePrecision("quantity").notNull(),
+    unitCostPaise: money("unit_cost_paise"),
+    valuePaise: money("value_paise"),
+    billId: integer("bill_id"),
+    date: date("date").notNull(),
+    note: text("note"),
+  },
+  (t) => [index("item_movements_item").on(t.itemId), index("item_movements_bill").on(t.billId)],
+);
+
+export const BILL_KINDS = ["sale", "purchase", "sale_return", "purchase_return"] as const;
+export type BillKind = (typeof BILL_KINDS)[number];
+
+export const bills = pgTable(
+  "bills",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind", { enum: BILL_KINDS }).notNull(),
+    number: text("number").notNull(),
+    fy: text("fy").notNull(),
+    seq: integer("seq").notNull(),
+    date: date("date").notNull(),
+    ledgerId: integer("ledger_id").notNull(),
+    customerId: integer("customer_id"),
+    supplierId: integer("supplier_id"),
+    partyName: text("party_name").notNull(),
+    partyMobile: text("party_mobile"),
+    partyAddress: text("party_address"),
+    partyGstin: text("party_gstin"),
+    placeOfSupply: text("place_of_supply").notNull(),
+    interState: boolean("inter_state").notNull().default(false),
+    ratesIncludeGst: boolean("rates_include_gst").notNull().default(false),
+    grossPaise: money("gross_paise"),
+    discountPaise: money("discount_paise"),
+    taxablePaise: money("taxable_paise"),
+    cgstPaise: money("cgst_paise"),
+    sgstPaise: money("sgst_paise"),
+    igstPaise: money("igst_paise"),
+    roundOffPaise: bigint("round_off_paise", { mode: "number" }).notNull().default(0),
+    totalPaise: money("total_paise"),
+    refNumber: text("ref_number"),
+    againstBillId: integer("against_bill_id"),
+    dueDate: date("due_date"),
+    notes: text("notes").notNull().default(""),
+    status: text("status", { enum: ["active", "cancelled"] }).notNull().default("active"),
+    createdBy: integer("created_by"),
+    createdAt: created(),
+  },
+  (t) => [uniqueIndex("bills_kind_number").on(t.kind, t.number), index("bills_date").on(t.date), index("bills_ledger").on(t.ledgerId)],
+);
+
+export const billLines = pgTable(
+  "bill_lines",
+  {
+    id: serial("id").primaryKey(),
+    billId: integer("bill_id").notNull(),
+    itemId: integer("item_id"),
+    materialId: text("material_id"),
+    description: text("description").notNull(),
+    hsnCode: text("hsn_code").notNull().default(""),
+    unit: text("unit").notNull().default("pcs"),
+    quantity: doublePrecision("quantity").notNull(),
+    ratePaise: money("rate_paise"),
+    discountPercent: doublePrecision("discount_percent").notNull().default(0),
+    discountPaise: money("discount_paise"),
+    taxablePaise: money("taxable_paise"),
+    gstRatePercent: doublePrecision("gst_rate_percent").notNull().default(0),
+    cgstPaise: money("cgst_paise"),
+    sgstPaise: money("sgst_paise"),
+    igstPaise: money("igst_paise"),
+    totalPaise: money("total_paise"),
+  },
+  (t) => [index("bill_lines_bill").on(t.billId)],
+);
+
+/** Money received (sales) or paid (purchases) against a bill. */
+export const billPayments = pgTable(
+  "bill_payments",
+  {
+    id: serial("id").primaryKey(),
+    billId: integer("bill_id").notNull(),
+    mode: text("mode").notNull(),
+    amountPaise: money("amount_paise"),
+    date: date("date").notNull(),
+    ref: text("ref"),
+    createdBy: integer("created_by"),
+  },
+  (t) => [index("bill_payments_bill").on(t.billId)],
 );
 
 export const auditLog = pgTable(

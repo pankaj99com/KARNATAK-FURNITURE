@@ -11,6 +11,7 @@ import { audit } from "@/lib/audit";
 import { toPaise } from "@/lib/money";
 import { getOverheadRate, getSetting, thisMonth, today, type PricingRow, type TaxRow } from "../core";
 import { sellReadyStock } from "../orders";
+import { postExpense, postSalaryPayment, unpost } from "../ledger";
 import { form, run, zDate, zId, zNonNeg, zPos, type ActionState } from "../action";
 
 /* ---------- Expenses, staff, assets ---------- */
@@ -35,6 +36,7 @@ export async function addExpense(_: ActionState, fd: FormData): Promise<ActionSt
       .insert(s.expenses)
       .values({ date: f.date, category: f.category, description: f.description, amountPaise: toPaise(f.amount), gstPaise: toPaise(f.gst), mode: f.mode, receiptRef: f.receiptRef, createdBy: user.id })
       .returning();
+    await postExpense(db, row.id);
     await audit(db, user.id, "create", "expense", row.id, null, f);
     return "Expense added";
   }, ["/admin/expenses", "/admin/finance", "/admin"]);
@@ -47,6 +49,7 @@ export async function deleteExpense(_: ActionState, fd: FormData): Promise<Actio
     const db = await getDb();
     const [before] = await db.select().from(s.expenses).where(eq(s.expenses.id, id));
     await db.delete(s.expenses).where(eq(s.expenses.id, id));
+    await unpost(db, "expense", id);
     await audit(db, user.id, "delete", "expense", id, before);
     return "Expense deleted";
   }, ["/admin/expenses", "/admin/finance"]);
@@ -87,6 +90,7 @@ export async function paySalary(_: ActionState, fd: FormData): Promise<ActionSta
     const f = z.object({ staffId: zId, month: z.string().regex(/^\d{4}-\d{2}$/), amount: zPos, mode: z.string().min(1), date: zDate.default(today()) }).parse(form(fd));
     const db = await getDb();
     const [row] = await db.insert(s.salaryPayments).values({ staffId: f.staffId, month: f.month, amountPaise: toPaise(f.amount), mode: f.mode, date: f.date }).returning();
+    await postSalaryPayment(db, row.id);
     await audit(db, user.id, "create", "salary_payment", row.id, null, f);
     return "Salary payment recorded";
   }, ["/admin/staff", "/admin/finance"]);
@@ -308,7 +312,7 @@ export async function saveUser(_: ActionState, fd: FormData): Promise<ActionStat
         id: zId.optional(),
         name: z.string().min(2),
         email: z.string().email(),
-        role: z.enum(["admin", "sales", "store", "supervisor", "worker"]),
+        role: z.enum(["admin", "accounts", "cashier", "sales", "store", "supervisor", "worker"]),
         stageIds: z.string().optional(),
         workerId: zId.optional(),
         active: z.enum(["on"]).optional(),

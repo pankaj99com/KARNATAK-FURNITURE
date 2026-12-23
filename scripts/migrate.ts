@@ -1,7 +1,9 @@
 import "dotenv/config";
 import path from "node:path";
-import { closeDb, getDb } from "@/db";
+import { sql } from "drizzle-orm";
+import { closeDb, getDb, schema } from "@/db";
 import { seedBase } from "@/db/seed";
+import { ensureChartOfAccounts, rebuildBooks } from "@/server/ledger";
 
 /** Applies migrations, then seeds the client's base data if the database is empty. Runs on every Vercel build. */
 async function main() {
@@ -21,6 +23,13 @@ async function main() {
   }
   console.log("Migrations applied.");
   await seedBase(db);
+  // Accounting: make sure the chart of accounts exists, and post vouchers for any records created before it existed.
+  await ensureChartOfAccounts(db);
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.vouchers);
+  if (n === 0) {
+    const r = await db.transaction((tx) => rebuildBooks(tx));
+    if (r.posted) console.log(`Posted ${r.posted} existing transactions to the books.`);
+  }
   await closeDb();
   process.exit(0);
 }

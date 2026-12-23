@@ -10,6 +10,7 @@ import { canMoveStage } from "@/lib/permissions";
 import { ForbiddenError, type CurrentUser } from "@/lib/errors";
 import { audit } from "@/lib/audit";
 import { getOverheadRate, getPricingSettings, nextCounter, stockOnHand, thisMonth, today, type Tx } from "./core";
+import { postCustomerPayment, postOrderInvoice, postStageEarning } from "./ledger";
 
 type Q = DB | Tx;
 
@@ -55,8 +56,13 @@ export async function createOrderFromQuote(tx: Tx, quoteId: number, user: Curren
     .returning();
   await tx.update(s.quotes).set({ status: "accepted" }).where(eq(s.quotes.id, q.id));
   if (q.enquiryId) await tx.update(s.enquiries).set({ status: "converted", lastActionAt: new Date() }).where(eq(s.enquiries.id, q.enquiryId));
-  if (advance.amount > 0)
-    await tx.insert(s.customerPayments).values({ orderId: order.id, amountPaise: toPaise(advance.amount), type: "advance", mode: advance.mode, date: today() });
+  if (advance.amount > 0) {
+    const [pay] = await tx
+      .insert(s.customerPayments)
+      .values({ orderId: order.id, amountPaise: toPaise(advance.amount), type: "advance", mode: advance.mode, date: today() })
+      .returning();
+    await postCustomerPayment(tx, pay.id);
+  }
   await audit(tx, user.id, "create", "order", order.id, null, { code, quoteId });
   return order;
 }
@@ -172,6 +178,7 @@ export async function completeStage(tx: Tx, stageRecordId: number, input: { sqFt
     .update(s.productionStages)
     .set({ completedAt: new Date(), sqFtCompleted: sqFt, workerId, earnedPaise: toPaise(earned) })
     .where(eq(s.productionStages.id, rec.id));
+  await postStageEarning(tx, rec.id);
   const stages = stagesOf(order);
   const idx = stages.indexOf(rec.stageId);
   const next = rec.reworkOf != null ? "qc" : (stages[idx + 1] ?? "qc");
@@ -269,6 +276,7 @@ export async function recordCustomerPayment(
       ref: p.ref ?? null,
     })
     .returning();
+  await postCustomerPayment(tx, row.id);
   await audit(tx, user?.id ?? null, "create", "customer_payment", row.id, null, { orderId, amount: p.amount, type: p.type });
 }
 
@@ -286,20 +294,24 @@ export async function dispatchOrder(tx: Tx, orderId: number, balance: { amount: 
   const number = `${c.business.invoicePrefix}/${fy}/${String(seq).padStart(4, "0")}`;
   const interState = !!cust?.stateCode && cust.stateCode !== c.business.stateCode;
   const split = gstSplit(toRupees(order.gstPaise), interState);
-  await tx.insert(s.invoices).values({
-    number,
-    fy,
-    seq,
-    orderId,
-    placeOfSupply: cust?.stateCode ?? c.business.stateCode,
-    hsnCode: pt?.hsnCode ?? "",
-    taxablePaise: order.subtotalPaise,
-    cgstPaise: toPaise(split.cgst),
-    sgstPaise: toPaise(split.sgst),
-    igstPaise: toPaise(split.igst),
-    totalPaise: order.grandTotalPaise,
-    date,
-  });
+  const [inv] = await tx
+    .insert(s.invoices)
+    .values({
+      number,
+      fy,
+      seq,
+      orderId,
+      placeOfSupply: cust?.stateCode ?? c.business.stateCode,
+      hsnCode: pt?.hsnCode ?? "",
+      taxablePaise: order.subtotalPaise,
+      cgstPaise: toPaise(split.cgst),
+      sgstPaise: toPaise(split.sgst),
+      igstPaise: toPaise(split.igst),
+      totalPaise: order.grandTotalPaise,
+      date,
+    })
+    .returning();
+  await postOrderInvoice(tx, inv.id);
   await tx.update(s.orders).set({ status: "dispatched", currentStage: null, dispatchedAt: new Date() }).where(eq(s.orders.id, orderId));
   await audit(tx, user.id, "dispatch", "order", orderId, { status: "ready" }, { status: "dispatched", invoice: number });
   return number;

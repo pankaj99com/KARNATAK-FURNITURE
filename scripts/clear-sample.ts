@@ -1,6 +1,8 @@
 import "dotenv/config";
 import { eq, inArray, like, or, sql } from "drizzle-orm";
 import { closeDb, getDb, schema as s } from "@/db";
+import { VOUCHER_TYPES } from "@/db/schema";
+import { rebuildBooks } from "@/server/ledger";
 
 const TAG = "[SAMPLE]%";
 
@@ -56,6 +58,24 @@ async function main() {
     await tx.delete(s.expenses).where(like(s.expenses.description, TAG));
     await tx.delete(s.overheadRates);
 
+    // Books: drop vouchers whose source record is gone, then the sample parties' ledgers.
+    await rebuildBooks(tx);
+    const linked = [
+      custIds.length ? inArray(s.ledgers.customerId, custIds) : sql`false`,
+      supplierIds.length ? inArray(s.ledgers.supplierId, supplierIds) : sql`false`,
+      workerIds.length ? inArray(s.ledgers.workerId, workerIds) : sql`false`,
+    ];
+    const sampleLedgers = (await tx.select({ id: s.ledgers.id }).from(s.ledgers).where(or(...linked))).map((l) => l.id);
+    if (sampleLedgers.length) {
+      const used = await tx.select({ id: s.voucherEntries.ledgerId }).from(s.voucherEntries).where(inArray(s.voucherEntries.ledgerId, sampleLedgers));
+      const unused = sampleLedgers.filter((id) => !used.some((u) => u.id === id));
+      if (unused.length) await tx.delete(s.ledgers).where(inArray(s.ledgers.id, unused));
+    }
+    for (const t of VOUCHER_TYPES) {
+      const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(s.vouchers).where(eq(s.vouchers.type, t));
+      if (n === 0) await tx.delete(s.counters).where(like(s.counters.key, `voucher-${t}-%`));
+    }
+
     // Reset numbering so the client's first real order/quote/invoice starts at 1 (GST needs gap-free invoice numbers).
     const remaining = {
       order: (await tx.select({ n: sql<number>`count(*)::int` }).from(s.orders))[0].n,
@@ -64,9 +84,15 @@ async function main() {
     if (remaining.order === 0) await tx.delete(s.counters).where(eq(s.counters.key, "order"));
     if (remaining.quote === 0) await tx.delete(s.counters).where(eq(s.counters.key, "quote"));
     const invFy = await tx.select({ fy: s.invoices.fy, max: sql<number>`max(${s.invoices.seq})::int` }).from(s.invoices).groupBy(s.invoices.fy);
+    // Sale bills share the invoice series.
+    const billFy = await tx
+      .select({ fy: s.bills.fy, max: sql<number>`max(${s.bills.seq})::int` })
+      .from(s.bills)
+      .where(eq(s.bills.kind, "sale"))
+      .groupBy(s.bills.fy);
     const counters = await tx.select().from(s.counters).where(like(s.counters.key, "invoice-%"));
     for (const c of counters) {
-      const max = invFy.find((x) => `invoice-${x.fy}` === c.key)?.max ?? 0;
+      const max = Math.max(invFy.find((x) => `invoice-${x.fy}` === c.key)?.max ?? 0, billFy.find((x) => `invoice-${x.fy}` === c.key)?.max ?? 0);
       if (max === 0) await tx.delete(s.counters).where(eq(s.counters.key, c.key));
       else await tx.update(s.counters).set({ value: max }).where(eq(s.counters.key, c.key));
     }

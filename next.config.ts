@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   // Brand configs and logos are read from disk at runtime (config + app icons); make sure Vercel bundles them.
   outputFileTracingIncludes: { "/**/*": ["./brands/**/*", "./public/brands/**/*"] },
   poweredByHeader: false,
+  // Tally Excel exports (~1–5 MB) are uploaded through a server action.
+  experimental: { serverActions: { bodySizeLimit: "20mb" } },
   async headers() {
     return [
       {

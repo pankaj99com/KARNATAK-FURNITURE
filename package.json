@@ -16,12 +16,14 @@
     "seed:clear-sample": "tsx scripts/clear-sample.ts",
     "backup": "tsx scripts/backup.ts",
     "db:reset-local": "tsx scripts/reset-local.ts",
-    "brand:new": "tsx scripts/new-brand.ts"
+    "brand:new": "tsx scripts/new-brand.ts",
+    "import:tally": "tsx scripts/import-tally.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",
+    "fflate": "^0.8.4",
     "jose": "^6.3.1",
     "next": "15.5.31",
     "postgres": "^4.3.0",

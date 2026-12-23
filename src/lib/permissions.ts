@@ -1,4 +1,6 @@
-export type Role = "admin" | "sales" | "store" | "supervisor" | "worker";
+export type Role = "admin" | "accounts" | "cashier" | "sales" | "store" | "supervisor" | "worker";
+
+export const ROLES: Role[] = ["admin", "accounts", "cashier", "sales", "store", "supervisor", "worker"];
 
 /** Single source of truth for who can do what. Enforced on the server in every page and action. */
 export const PERMISSIONS = {
@@ -15,10 +17,17 @@ export const PERMISSIONS = {
   "price.view": ["admin", "sales"],
   "price.edit": ["admin"],
   "discount.approve": ["admin"],
-  "finance.manage": ["admin"],
+  "finance.manage": ["admin", "accounts"],
   "store.manage": ["admin", "sales"],
   "users.manage": ["admin"],
-  "invoices.view": ["admin", "sales"],
+  "invoices.view": ["admin", "accounts", "sales"],
+  "billing.sale": ["admin", "accounts", "cashier", "sales"],
+  "billing.purchase": ["admin", "accounts", "store"],
+  "billing.cancel": ["admin"],
+  "items.manage": ["admin", "accounts", "store"],
+  "accounts.view": ["admin", "accounts"],
+  "accounts.manage": ["admin", "accounts"],
+  "accounts.import": ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

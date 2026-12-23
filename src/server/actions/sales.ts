@@ -12,6 +12,7 @@ import { toPaise } from "@/lib/money";
 import { discountDecision, priceOnly } from "@/lib/calc/pricing";
 import { nextCounter, quoteFromDb, today } from "../core";
 import { createOrderFromQuote } from "../orders";
+import { customerLedger } from "../ledger";
 import { form, run, zDate, zId, zNonNeg, zPos, type ActionState } from "../action";
 
 const customerFields = {
@@ -38,6 +39,7 @@ export async function createEnquiry(_: ActionState, fd: FormData): Promise<Actio
           .insert(s.customers)
           .values({ name: f.name, mobile: f.mobile, email: f.email, address: f.address, stateCode: f.stateCode ?? loadConfig().business.stateCode, gstin: f.gstin, source: f.source, createdBy: user.id })
           .returning();
+      await customerLedger(tx, cust.id);
       const [e] = await tx
         .insert(s.enquiries)
         .values({ customerId: cust.id, productTypeId: f.productTypeId, notes: f.notes, nextActionAt: f.nextActionAt, ownerId: user.id })
@@ -75,11 +77,12 @@ export async function updateEnquiry(_: ActionState, fd: FormData): Promise<Actio
 export async function updateCustomer(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async () => {
     const user = await requireAction("sales.manage");
-    const f = z.object({ id: zId, ...customerFields }).parse(form(fd));
+    const f = z.object({ id: zId, ...customerFields, mobile: z.union([customerFields.mobile, z.literal("")]).default("") }).parse(form(fd));
     const db = await getDb();
     const [before] = await db.select().from(s.customers).where(eq(s.customers.id, f.id));
     const { id, ...rest } = f;
     await db.update(s.customers).set(rest).where(eq(s.customers.id, id));
+    await customerLedger(db, id);
     await audit(db, user.id, "update", "customer", id, before, rest);
     return "Customer updated";
   }, "/admin/customers");

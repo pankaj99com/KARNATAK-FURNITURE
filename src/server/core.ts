@@ -7,6 +7,7 @@ import type { PricingSettings } from "@/lib/calc/pricing";
 import { labourPerSqFt, materialPerSqFt, perItemCost, priceQuote } from "@/lib/calc/pricing";
 import { addMonths, monthEnd, monthlyDepreciation, monthStart, overheadRate, proRatedSalary } from "@/lib/calc/finance";
 import { weightedAverageCost } from "@/lib/calc/production";
+import { postMaterialPurchase, postSupplierPayment } from "./ledger";
 
 export type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 type Q = DB | Tx;
@@ -112,7 +113,11 @@ export async function recordPurchase(
     date: p.date,
   });
   await tx.update(s.materials).set({ avgCostPaise: toPaise(newAvg) }).where(eq(s.materials.id, p.materialId));
-  if (p.paid > 0) await tx.insert(s.supplierPayments).values({ purchaseId: purchase.id, amountPaise: toPaise(p.paid), mode: p.mode, date: p.date });
+  await postMaterialPurchase(tx, purchase.id);
+  if (p.paid > 0) {
+    const [pay] = await tx.insert(s.supplierPayments).values({ purchaseId: purchase.id, amountPaise: toPaise(p.paid), mode: p.mode, date: p.date }).returning();
+    await postSupplierPayment(tx, pay.id);
+  }
   return purchase;
 }
 

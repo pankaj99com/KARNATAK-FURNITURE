@@ -6,10 +6,11 @@ import { ActionForm } from "@/components/ActionForm";
 import { Card, Field, PageHeader, Pill, Select, Table, Td } from "@/components/ui";
 import { saveUser } from "@/server/actions/settings";
 import { lookups } from "@/server/lookups";
+import { ROLES as ALL_ROLES } from "@/lib/permissions";
 
 export const metadata = { title: "Users & settings" };
 
-const ROLES = ["admin", "sales", "store", "supervisor", "worker"].map((r) => ({ value: r, label: r }));
+const ROLES = ALL_ROLES.map((r) => ({ value: r, label: r }));
 
 export default async function UsersPage() {
   const me = await requirePage("users.manage");

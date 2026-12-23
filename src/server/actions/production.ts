@@ -7,6 +7,7 @@ import { requireAction, ForbiddenError } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { toPaise } from "@/lib/money";
 import { recordPurchase, stockOnHand, today } from "../core";
+import { postSupplierPayment, postWorkerPayment } from "../ledger";
 import {
   assignWorker as assignWorkerSvc,
   completeStage as completeStageSvc,
@@ -173,6 +174,7 @@ export async function payWorker(_: ActionState, fd: FormData): Promise<ActionSta
       .insert(s.workerPayments)
       .values({ workerId: f.workerId, amountPaise: toPaise(f.amount), type: f.type, mode: f.mode, date: f.date, note: f.note })
       .returning();
+    await postWorkerPayment(db, row.id);
     await audit(db, user.id, "create", "worker_payment", row.id, null, f);
     return "Payment recorded";
   }, ["/admin/workers", "/admin/finance"]);
@@ -217,6 +219,7 @@ export async function paySupplier(_: ActionState, fd: FormData): Promise<ActionS
     const f = z.object({ purchaseId: zId, amount: zPos, mode: z.string().min(1), date: zDate.default(today()) }).parse(form(fd));
     const db = await getDb();
     const [row] = await db.insert(s.supplierPayments).values({ purchaseId: f.purchaseId, amountPaise: toPaise(f.amount), mode: f.mode, date: f.date }).returning();
+    await postSupplierPayment(db, row.id);
     await audit(db, user.id, "create", "supplier_payment", row.id, null, f);
     return "Supplier payment recorded";
   }, ["/admin/materials", "/admin/finance"]);

@@ -1,6 +1,8 @@
 # Furniture Works – white-label shop & workshop manager
 
-One app for a furniture business that manufactures in-house: enquiries → square-foot quotes → production stages → piece-rate worker pay → material stock → invoices → profit & loss, plus an optional online store.
+One app for a furniture business that manufactures in-house: enquiries → square-foot quotes → production stages → piece-rate worker pay → material stock → invoices → profit & loss, plus web **counter billing**, a **Tally-style accounting system** (ledgers, vouchers, Day Book, Trial Balance, P&L, Balance Sheet, outstandings, GST) and an optional online store.
+
+**Everything posts to the books automatically.** A sale or purchase bill, an order advance, a dispatch invoice, a supplier payment, an expense, a salary, a completed production stage or a worker payment each creates (or updates) its own voucher, so the accounts are always current without double entry.
 
 Every client-specific value lives in **`brands/<id>/brand.config.json`** and **`public/brands/<id>/logo.svg`**. A new client = new brand folder + new Vercel project. No code changes.
 
@@ -23,11 +25,12 @@ Without `DATABASE_URL`, the app uses an embedded Postgres (PGlite) in `./.data`.
 
 | Command | What it does |
 |---|---|
-| `npm test` | 20 unit tests: every pricing, pay, stock, P&L, GST and permission rule |
+| `npm test` | unit tests: every pricing, pay, stock, P&L, GST, billing, double-entry and permission rule |
 | `npm run build` | migrates the database, then builds (this is what Vercel runs) |
 | `npm run seed:sample` / `seed:clear-sample` | add / remove `[SAMPLE]` demo data (also resets order, quote and invoice numbering) |
 | `npm run backup` | JSON backup of every table to `./backups` (admins can also download it in Reports) |
 | `npm run brand:new -- <id>` | creates a new client brand folder from the default one |
+| `npm run import:tally -- <file.xlsx>` | imports Tally masters (groups + ledgers) from Excel; safe to re-run (admins can also upload it in **Accounts → Tally import**) |
 
 ## 2. Deploy to Vercel (first client)
 
@@ -103,20 +106,49 @@ The staff app installs like a native app, with its icon on the home screen, full
 
 ## 6. Roles
 
-| | admin | sales | store | supervisor | worker |
-|---|---|---|---|---|---|
-| Dashboard, P&L, costs, finance, users | ✔ | | | | |
-| Enquiries, quotes, customers | ✔ | ✔ (prices only) | | | |
-| Orders | ✔ | ✔ | view | view | |
-| Production board | ✔ | view | | own stages (incl. `qc`) | own jobs |
-| Materials & stock | ✔ | | ✔ | | |
-| Price master | ✔ | rates only | | | |
-| Ready stock / store | ✔ | ✔ | | | |
-| Worker ledger | ✔ | | | | own only |
+| | admin | accounts | cashier | sales | store | supervisor | worker |
+|---|---|---|---|---|---|---|---|
+| Dashboard, costs, users | ✔ | | | | | | |
+| Sale bills, sales returns, receipts on bills | ✔ | ✔ | ✔ | ✔ | | | |
+| Purchase bills, purchase returns | ✔ | ✔ | | | ✔ | | |
+| Cancel a bill | ✔ | | | | | | |
+| Items & stock | ✔ | ✔ | | | ✔ | | |
+| Accounts (books, vouchers, reports, GST) | ✔ | ✔ | | | | | |
+| Tally import | ✔ | | | | | | |
+| P&L (costing), expenses, staff & assets | ✔ | ✔ | | | | | |
+| Enquiries, quotes, customers | ✔ | | | ✔ (prices only) | | | |
+| Orders | ✔ | | | ✔ | view | view | |
+| Production board | ✔ | | | view | | own stages (incl. `qc`) | own jobs |
+| Materials & stock | ✔ | | | | ✔ | | |
+| Price master | ✔ | | | rates only | | | |
+| Ready stock / store | ✔ | | | ✔ | | | |
+| Worker ledger | ✔ | | | | | | own only |
 
-Checked on the server in every page, action and API route (`src/lib/permissions.ts`).
+Checked on the server in every page, action and API route (`src/lib/permissions.ts`). Every bill, voucher, ledger change and import is in the audit log with the user who did it.
 
-## 7. Security
+## 7. Billing and accounts
+
+**Billing** (`/admin/billing`): sale bills (walk-in cash customer, existing customer, or a new one), purchase bills (trading items and raw materials), sales returns (credit notes) and purchase returns (debit notes). Lines can be stock items or free text (installation, custom work). GST is CGST + SGST within Karnataka and IGST for other states (from the party's GSTIN/state), rates can be GST-inclusive, totals round to the rupee, and payment can be split across Cash/UPI/Card/Bank. Sale bills share one continuous GST invoice series with order invoices. A printable tax invoice shows HSN-wise tax and the amount in words.
+
+**What each event posts**
+
+| Event | Voucher | Entries |
+|---|---|---|
+| Sale bill / order dispatch | Sales | Dr customer; Cr Sales A/c, CGST/SGST/IGST, Round Off |
+| Purchase bill / material purchase | Purchase | Dr Purchase A/c, Input CGST/SGST/IGST; Cr supplier |
+| Sales / purchase return | Credit / Debit Note | reverse of the above; stock comes back / goes out |
+| Money received (bill, order advance/balance) | Receipt | Dr cash/bank (per payment mode); Cr customer (gateway fee to Payment Gateway Charges) |
+| Money paid (purchase bill, supplier, worker, salary, expense, refund) | Payment | Dr supplier / worker / Salaries / expense ledger (+ input GST); Cr cash/bank |
+| Production stage completed | Journal | Dr Piece-rate Wages; Cr the worker's ledger |
+| Manual entries | Receipt, Payment, Contra, Journal | entered in **Accounts** |
+
+Customers, suppliers and workers get their own ledger automatically (under Sundry Debtors, Sundry Creditors and Workers (Piece-rate)). Payment modes map to Cash or a bank ledger in **Accounts → Settings**. **Accounts → Re-check & re-post** rebuilds every automatic voucher from the source records (manual vouchers are never touched); deploys do this automatically the first time.
+
+**Reports:** Day Book, ledger statements with running balance, Trial Balance, Trading + Profit & Loss and Balance Sheet in Tally's layout, party-wise and bill-wise outstandings with ageing, GSTR-1 (B2B, B2C, HSN) and GSTR-3B summaries, cash/bank balances. Closing stock = raw materials + trading items at average cost.
+
+**Moving from Tally:** upload the masters Excel (Groups + Ledgers sheets) in **Accounts → Tally import**. Tally's groups, custom groups, all ledgers, addresses, GSTINs and states are imported; Sundry Debtors become customers and Sundry Creditors become suppliers. Vouchers are not imported: enter opening balances on each ledger (and item/material opening stock) as on your start date. The Trial Balance shows any opening difference until they agree.
+
+## 8. Security
 
 - bcrypt passwords, signed HTTP-only session cookie (12 h), forced password change on first login, and a lockout after 5 failed logins in 15 minutes.
 - Changing a password or a user's role signs that user out everywhere.

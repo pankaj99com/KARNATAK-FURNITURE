@@ -42,6 +42,10 @@ export function homeFor(role: Role) {
   switch (role) {
     case "admin":
       return "/admin";
+    case "accounts":
+      return "/admin/accounts";
+    case "cashier":
+      return "/admin/billing";
     case "sales":
       return "/admin/enquiries";
     case "store":

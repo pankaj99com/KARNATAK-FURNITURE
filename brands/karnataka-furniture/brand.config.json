@@ -1,0 +1,149 @@
+{
+  "_comment": "Change ONLY this file (and logo.png / favicon.png) to rebrand for a new client. Rates are first-seed defaults; after seeding, the database (Price master / Staff / Settings screens) is the source of truth.",
+  "_notes": {
+    "tax": "VERIFY with the client's accountant: GST rate and HSN code depend on material and product. 18% is a placeholder.",
+    "materials": "Bangalore research figures; wastage is already included in costPerUnit, so wastagePercent is 0. Replace with the client's actual costs.",
+    "hardwareKits": "Per-item fittings (hinges, channels, handles, locks). Added once per item, not per sq ft. 0 means not yet costed.",
+    "salaryFloors": "From the state's current minimum wage notification for the client's zone. VERIFY before use.",
+    "fixedAssets": "Machines and tools. Straight-line depreciation is added to monthly overheads."
+  },
+  "configVersion": 2,
+
+  "business": {
+    "name": "Karnataka Furniture",
+    "tagline": "Furniture & furnishing – made in our own workshop",
+    "legalName": "KARNATAKA FURNITURE AND FURNISHING",
+    "address": "Shop address, Bengaluru, Karnataka, PIN",
+    "stateCode": "29",
+    "phone": "+91 00000 00000",
+    "email": "owner@example.com",
+    "gstin": "",
+    "invoicePrefix": "KFF",
+    "orderPrefix": "KFO",
+    "quotePrefix": "Q",
+    "financialYearStartMonth": 4
+  },
+
+  "brand": {
+    "logoPath": "logo.svg",
+    "faviconPath": "favicon.svg",
+    "primaryColor": "#008080",
+    "darkColor": "#004F55",
+    "accentColor": "#F28C28",
+    "fontFamily": "Arial, Helvetica, sans-serif"
+  },
+
+  "locale": {
+    "currency": "INR",
+    "currencySymbol": "₹",
+    "numberLocale": "en-IN",
+    "timezone": "Asia/Kolkata",
+    "areaUnit": "sq ft",
+    "areaUnitFactor": 1
+  },
+
+  "tax": {
+    "gstEnabled": true,
+    "gstRatePercent": 18,
+    "priceIncludesGst": false,
+    "splitIntraState": true,
+    "trackInputCredit": true
+  },
+
+  "pricing": {
+    "method": "markupOnCost",
+    "markupPercent": 30,
+    "targetMarginPercent": 23,
+    "minMarginPercent": 15,
+    "roundTo": 10,
+    "roundingMode": "halfUp",
+    "defaultOverheadPerSqFt": 40,
+    "overheadMode": "previousMonthAllocation",
+    "overheadLookbackMonths": 1,
+    "advancePercent": 30,
+    "advanceBase": "grandTotal",
+    "deliveryChargePerKm": 0,
+    "installationChargePerSqFt": 0,
+    "maxDiscountPercent": { "admin": 100, "sales": 5 },
+    "quoteValidDays": 15
+  },
+
+  "materials": [
+    { "id": "teak", "name": "Teak (Indian plank)", "unit": "sq ft", "costPerUnit": 220, "wastagePercent": 0, "reorderLevel": 200, "gstRatePercent": 18, "note": "₹2,000/cu ft, 1 inch board, 30% wastage included" },
+    { "id": "sheesham", "name": "Sheesham", "unit": "sq ft", "costPerUnit": 210, "wastagePercent": 0, "reorderLevel": 200, "gstRatePercent": 18, "note": "₹1,900/cu ft, wastage included" },
+    { "id": "ply-laminate", "name": "Plywood 19mm BWR + laminate", "unit": "sq ft", "costPerUnit": 200, "wastagePercent": 0, "reorderLevel": 300, "gstRatePercent": 18, "note": "15% wastage included" },
+    { "id": "mdf", "name": "MDF 18mm plain", "unit": "sq ft", "costPerUnit": 90, "wastagePercent": 0, "reorderLevel": 300, "gstRatePercent": 18, "note": "15% wastage included" }
+  ],
+
+  "hardwareKits": [
+    { "id": "wardrobe-kit", "name": "Wardrobe fittings", "costPerItem": 0, "gstRatePercent": 18 },
+    { "id": "basic-kit", "name": "Basic fittings", "costPerItem": 0, "gstRatePercent": 18 }
+  ],
+
+  "labourStages": [
+    { "id": "structure", "name": "Structure", "ratePerSqFt": 250 },
+    { "id": "fabrication", "name": "Fabrication", "ratePerSqFt": 180 },
+    { "id": "polishing", "name": "Polishing", "ratePerSqFt": 150 },
+    { "id": "carving", "name": "Printing / carving", "ratePerSqFt": 100 }
+  ],
+
+  "productTypes": [
+    { "id": "wardrobe", "name": "Wardrobe", "sizeRule": "width x height x sides", "complexity": 1.0, "minSqFt": 40, "leadTimeWeeks": "4-6", "hsnCode": "9403", "hardwareKitId": "wardrobe-kit", "stages": ["structure", "fabrication", "polishing"] },
+    { "id": "bed", "name": "Bed", "sizeRule": "width x length x sides", "complexity": 0.9, "minSqFt": 30, "leadTimeWeeks": "3-5", "hsnCode": "9403", "hardwareKitId": "basic-kit", "stages": ["structure", "fabrication", "polishing"] },
+    { "id": "dining", "name": "Dining set", "sizeRule": "table top area", "complexity": 1.2, "minSqFt": 30, "leadTimeWeeks": "4-6", "hsnCode": "9403", "hardwareKitId": null, "stages": ["structure", "fabrication", "polishing"] },
+    { "id": "tv-unit", "name": "TV unit", "sizeRule": "width x height", "complexity": 1.3, "minSqFt": 25, "leadTimeWeeks": "3-4", "hsnCode": "9403", "hardwareKitId": "basic-kit", "stages": ["structure", "fabrication", "polishing", "carving"] },
+    { "id": "study", "name": "Study table", "sizeRule": "width x depth", "complexity": 0.9, "minSqFt": 15, "leadTimeWeeks": "2-3", "hsnCode": "9403", "hardwareKitId": "basic-kit", "stages": ["structure", "fabrication", "polishing"] },
+    { "id": "kitchen", "name": "Modular kitchen shutters", "sizeRule": "visible front area", "complexity": 1.0, "minSqFt": 60, "leadTimeWeeks": "5-7", "hsnCode": "9403", "hardwareKitId": "basic-kit", "stages": ["structure", "fabrication", "polishing"] }
+  ],
+
+  "salaryFloors": {
+    "state": "Karnataka",
+    "zone": "Zone 1 (verify)",
+    "workingDaysPerMonth": 26,
+    "unskilledDaily": 938.73,
+    "semiSkilledDaily": 1028.64,
+    "skilledDaily": 1127.54
+  },
+
+  "staffRoles": [
+    { "name": "Production supervisor", "skillLevel": "skilled" },
+    { "name": "Carpenter", "skillLevel": "skilled" },
+    { "name": "Polisher", "skillLevel": "semiSkilled" },
+    { "name": "Store keeper", "skillLevel": "semiSkilled" },
+    { "name": "Accounts and billing", "skillLevel": "skilled" },
+    { "name": "Sales executive", "skillLevel": "semiSkilled" },
+    { "name": "Dispatch lead", "skillLevel": "semiSkilled" },
+    { "name": "Front office", "skillLevel": "unskilled" }
+  ],
+
+  "fixedAssets": [
+    { "name": "Panel saw and edge bander", "cost": 0, "usefulLifeMonths": 60, "salvageValue": 0, "purchaseDate": "2026-01-01" }
+  ],
+
+  "expenseCategories": ["Rent", "Electricity", "Refreshments", "Transport", "Maintenance", "Marketing", "Packaging", "Loan interest", "Rework / repairs", "Other"],
+  "paymentModes": ["Bank transfer", "UPI", "Card", "Cash"],
+
+  "alerts": {
+    "enquiryNoActionHours": 24,
+    "readyStockAgeingDays": 60,
+    "receivableOverdueDays": 7
+  },
+
+  "features": {
+    "onlineStore": true,
+    "readyStockStore": true,
+    "onlinePayments": false,
+    "paymentGateway": "razorpay",
+    "paymentGatewayFeePercent": 2,
+    "whatsappAlerts": false,
+    "smsAlerts": false
+  },
+
+  "roles": {
+    "admin": "Everything, including cost, profit and worker pay",
+    "sales": "Enquiries, quotes, orders, customers (prices only, never costs)",
+    "store": "Raw material purchases and stock",
+    "supervisor": "Production board for own stages",
+    "worker": "Own jobs, progress and pay ledger only"
+  }
+}

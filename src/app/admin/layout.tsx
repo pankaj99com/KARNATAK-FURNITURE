@@ -10,6 +10,9 @@ export const metadata = { manifest: "/app.webmanifest" };
 
 const NAV: { href: string; label: string; perm: Permission; feature?: "onlineStore" }[] = [
   { href: "/admin", label: "Dashboard", perm: "dashboard" },
+  { href: "/admin/billing", label: "Billing", perm: "billing.sale" },
+  { href: "/admin/accounts", label: "Accounts", perm: "accounts.view" },
+  { href: "/admin/items", label: "Items & stock", perm: "items.manage" },
   { href: "/admin/enquiries", label: "Enquiries", perm: "sales.manage" },
   { href: "/admin/quotes", label: "Quotes", perm: "sales.manage" },
   { href: "/admin/customers", label: "Customers", perm: "sales.manage" },
@@ -31,6 +34,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await requirePage();
   const b = getBrand();
   const items = NAV.filter((n) => can(user.role, n.perm));
+  if (!can(user.role, "billing.sale") && can(user.role, "billing.purchase")) items.splice(1, 0, { href: "/admin/billing", label: "Billing", perm: "billing.purchase" });
+  if (can(user.role, "accounts.view") && !can(user.role, "sales.manage")) items.push({ href: "/admin/customers", label: "Customers", perm: "accounts.view" });
   if (user.role === "worker") items.push({ href: `/admin/workers/${user.workerId ?? 0}`, label: "My pay", perm: "workers.ownLedger" });
 
   const nav = (
