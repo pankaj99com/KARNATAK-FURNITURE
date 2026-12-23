@@ -28,6 +28,7 @@ const NAV: { href: string; label: string; perm: Permission; feature?: "onlineSto
   { href: "/admin/staff", label: "Staff & assets", perm: "finance.manage" },
   { href: "/admin/reports", label: "Reports", perm: "finance.manage" },
   { href: "/admin/users", label: "Users & settings", perm: "users.manage" },
+  { href: "/admin/dummy-data", label: "Dummy data", perm: "users.manage" },
   { href: "/admin/audit", label: "Audit log", perm: "users.manage" },
 ];
 

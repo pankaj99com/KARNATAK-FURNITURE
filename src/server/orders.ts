@@ -11,6 +11,7 @@ import { ForbiddenError, type CurrentUser } from "@/lib/errors";
 import { audit } from "@/lib/audit";
 import { getOverheadRate, getPricingSettings, nextCounter, stockOnHand, thisMonth, today, type Tx } from "./core";
 import { postCustomerPayment, postOrderInvoice, postStageEarning } from "./ledger";
+import { seriesPrefix } from "./series";
 
 type Q = DB | Tx;
 
@@ -18,7 +19,7 @@ export type CostSnapshot = { stages: string[]; breakdown: QuoteBreakdown; overhe
 
 export async function newOrderCode(tx: Q) {
   const n = await nextCounter(tx, "order");
-  return `${loadConfig().business.orderPrefix}-${String(n).padStart(4, "0")}`;
+  return `${seriesPrefix()}${loadConfig().business.orderPrefix}-${String(n).padStart(4, "0")}`;
 }
 
 export async function createOrderFromQuote(tx: Tx, quoteId: number, user: CurrentUser, advance: { amount: number; mode: string; dueDate: string | null }) {
@@ -291,7 +292,7 @@ export async function dispatchOrder(tx: Tx, orderId: number, balance: { amount: 
   const date = today();
   const fy = financialYear(date, c.business.financialYearStartMonth);
   const seq = await nextCounter(tx, `invoice-${fy}`);
-  const number = `${c.business.invoicePrefix}/${fy}/${String(seq).padStart(4, "0")}`;
+  const number = `${seriesPrefix()}${c.business.invoicePrefix}/${fy}/${String(seq).padStart(4, "0")}`;
   const interState = !!cust?.stateCode && cust.stateCode !== c.business.stateCode;
   const split = gstSplit(toRupees(order.gstPaise), interState);
   const [inv] = await tx

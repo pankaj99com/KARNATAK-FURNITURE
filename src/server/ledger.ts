@@ -11,6 +11,7 @@ import { financialYear } from "@/lib/calc/finance";
 import { TALLY_GROUPS } from "@/lib/calc/accounts";
 import { stateCodeOf } from "@/lib/gst-states";
 import type { Tx } from "./core";
+import { seriesKey, seriesPrefix } from "./series";
 
 type Q = DB | Tx;
 
@@ -211,13 +212,13 @@ export function voucherFy(date: string) {
 
 async function nextVoucherNumber(db: Q, type: VoucherType, date: string) {
   const fy = voucherFy(date);
-  const key = `voucher-${type}-${fy}`;
+  const key = seriesKey(`voucher-${type}-${fy}`);
   const [row] = await db
     .insert(s.counters)
     .values({ key, value: 1 })
     .onConflictDoUpdate({ target: s.counters.key, set: { value: sql`${s.counters.value} + 1` } })
     .returning({ value: s.counters.value });
-  return `${VOUCHER_PREFIX[type]}/${fy}/${String(row.value).padStart(4, "0")}`;
+  return `${seriesPrefix()}${VOUCHER_PREFIX[type]}/${fy}/${String(row.value).padStart(4, "0")}`;
 }
 
 /** Normalises entries (no negatives, no zero lines) and checks Dr = Cr. */

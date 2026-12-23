@@ -148,6 +148,8 @@ Customers, suppliers and workers get their own ledger automatically (under Sundr
 
 **Boards** (`/admin/boards`): read-only Kanban views with a count and total per column. Sales pipeline (New → Contacted → Quoted → Won/Lost), Orders (Open → In production → Ready → Dispatched), Collections (customers by age of oldest unpaid bill), Supplier payments (Overdue / This week / Later), Bills (Unpaid / Part-paid / Paid / Cancelled for a month), Stock (Out / Below reorder / Slow-moving / OK). Each role sees only the boards it has rights to; cards open the record.
 
+**Dummy data** (/admin/dummy-data, admin only): one click fills every flow with test entries (24 customers, 22 items, 24 sale bills, purchases, returns, 29 enquiries → quotes → 14 orders through production and dispatch, stock jobs, expenses, salaries, worker pay, vouchers). Everything is named `Dummy …` and numbered `DUMMY-…` on its own series, so real GST invoice numbers never get gaps. **Clear dummy data** removes all of it, including its stock movements and accounting entries, and leaves real data untouched.
+
 **Moving from Tally:** upload the masters Excel (Groups + Ledgers sheets) in **Accounts → Tally import**. Tally's groups, custom groups, all ledgers, addresses, GSTINs and states are imported; Sundry Debtors become customers and Sundry Creditors become suppliers. Vouchers are not imported: enter opening balances on each ledger (and item/material opening stock) as on your start date. The Trial Balance shows any opening difference until they agree.
 
 ## 8. Security

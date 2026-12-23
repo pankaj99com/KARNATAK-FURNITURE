@@ -8,6 +8,7 @@ import type { CurrentUser } from "@/lib/errors";
 import { computeBill } from "@/lib/calc/billing";
 import { stateCodeOf } from "@/lib/gst-states";
 import { nextCounter, stockOnHand, type Tx } from "./core";
+import { seriesPrefix } from "./series";
 import { customerLedger, postBill, postBillPayment, supplierLedger, sysLedger, unpost, voucherFy } from "./ledger";
 
 type Q = DB | Tx;
@@ -57,7 +58,7 @@ async function billNumber(tx: Tx, kind: BillKind, date: string) {
   const key = kind === "sale" ? `invoice-${fy}` : `bill-${kind}-${fy}`;
   const seq = await nextCounter(tx, key);
   const prefix = kind === "sale" ? c.business.invoicePrefix : kind === "purchase" ? "PB" : kind === "sale_return" ? "CN" : "DN";
-  return { fy, seq, number: `${prefix}/${fy}/${String(seq).padStart(4, "0")}` };
+  return { fy, seq, number: `${seriesPrefix()}${prefix}/${fy}/${String(seq).padStart(4, "0")}` };
 }
 
 async function resolveParty(tx: Tx, kind: BillKind, party: BillIn["party"], user: CurrentUser) {

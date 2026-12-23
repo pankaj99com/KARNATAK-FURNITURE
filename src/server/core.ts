@@ -1,4 +1,5 @@
 import "server-only";
+import { seriesKey } from "./series";
 import { and, eq, gte, inArray, isNotNull, lte, ne, sql } from "drizzle-orm";
 import { getDb, schema as s, type DB } from "@/db";
 import { loadConfig } from "@/lib/config";
@@ -44,11 +45,13 @@ export async function getPricingSettings(db: Q) {
 export async function nextCounter(db: Q, key: string) {
   const [row] = await db
     .insert(s.counters)
-    .values({ key, value: 1 })
+    .values({ key: seriesKey(key), value: 1 })
     .onConflictDoUpdate({ target: s.counters.key, set: { value: sql`${s.counters.value} + 1` } })
     .returning({ value: s.counters.value });
   return row.value;
 }
+
+export { seriesKey, seriesPrefix, withDummySeries } from "./series";
 
 /** Today's date (YYYY-MM-DD) in the client's timezone. */
 export function today() {
