@@ -11,9 +11,67 @@ import { toPaise } from "@/lib/money";
 import { stateCodeOf } from "@/lib/gst-states";
 import { deleteVoucher, ensureChartOfAccounts, postVoucher, rebuildBooks } from "../ledger";
 import { importTallyMasters } from "../tally-import";
+import { importOpeningBalances } from "../opening-import";
+import { importStock } from "../stock-import";
+import { today } from "../core";
+import { readTableFile } from "@/lib/table";
 import { form, run, zDate, zId, zNonNeg, type ActionState } from "../action";
 
 const ACC = ["/admin/accounts", "/admin"];
+
+async function uploaded(fd: FormData) {
+  const file = fd.get("file");
+  if (!(file instanceof File) || file.size === 0) throw new Error("Choose a file to upload");
+  if (file.size > 20 * 1024 * 1024) throw new Error("File is larger than 20 MB");
+  return { name: file.name, sheets: readTableFile(file.name, new Uint8Array(await file.arrayBuffer())) };
+}
+
+const money = (p: number) => `₹${(p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+export async function importOpeningBalancesAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    const user = await requireAction("accounts.import");
+    const f = z
+      .object({
+        signedMeans: z.enum(["negativeIsDr", "positiveIsDr"]).default("negativeIsDr"),
+        closeProfitAndLoss: z.enum(["on"]).optional(),
+        createMissing: z.enum(["on"]).optional(),
+        preview: z.enum(["on"]).optional(),
+      })
+      .parse(form(fd));
+    const file = await uploaded(fd);
+    const db = await getDb();
+    const r = await importOpeningBalances(db, file.sheets, { signedMeans: f.signedMeans, closeProfitAndLoss: f.closeProfitAndLoss === "on", createMissing: f.createMissing === "on", preview: f.preview === "on" });
+    if (f.preview !== "on") await audit(db, user.id, "update", "opening_balances", file.name, null, { ...r, sample: undefined });
+    const diff = r.totalDr - r.totalCr;
+    const parts = [
+      `${f.preview === "on" ? "PREVIEW (nothing saved)" : "Saved"}: ${r.updated} ledgers from sheet "${r.sheet}"${r.created ? `, ${r.created} new ledgers created` : ""}.`,
+      `Total Dr ${money(r.totalDr)}, Cr ${money(r.totalCr)}${diff ? ` – difference ${money(Math.abs(diff))} ${diff > 0 ? "Dr" : "Cr"}` : " – balanced"}.`,
+      r.toProfitAndLoss ? `Income/expense of ${money(Math.abs(r.toProfitAndLoss))} ${r.toProfitAndLoss > 0 ? "Dr" : "Cr"} moved into Profit & Loss A/c.` : "",
+      r.stockLines.length ? `Stock lines not used (upload stock separately): ${r.stockLines.slice(0, 3).join("; ")}.` : "",
+      r.unmatched.length ? `${r.unmatched.length} names not found: ${r.unmatched.slice(0, 10).join(", ")}${r.unmatched.length > 10 ? "…" : ""}.` : "",
+      r.sample.length ? `e.g. ${r.sample.map((x) => `${x.name} ${money(Math.abs(x.balance))} ${x.balance >= 0 ? "Dr" : "Cr"}`).join("; ")}` : "",
+    ];
+    return parts.filter(Boolean).join(" ");
+  }, [...ACC, "/admin/customers"]);
+}
+
+export async function importStockAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    const user = await requireAction("accounts.import");
+    const f = z.object({ date: zDate.default(today()), preview: z.enum(["on"]).optional() }).parse(form(fd));
+    const file = await uploaded(fd);
+    const db = await getDb();
+    const r = await importStock(db, file.sheets, { date: f.date, preview: f.preview === "on" });
+    if (f.preview !== "on") await audit(db, user.id, "update", "opening_stock", file.name, null, { ...r, sample: undefined });
+    const parts = [
+      `${f.preview === "on" ? "PREVIEW (nothing saved)" : "Saved"}: ${r.itemsCreated} new items, ${r.itemsUpdated} items updated, ${r.materialsUpdated} raw materials, opening stock value ${money(r.openingValue)} (sheet "${r.sheet}").`,
+      r.skipped.length ? `Skipped ${r.skipped.length}: ${r.skipped.slice(0, 5).join("; ")}.` : "",
+      r.sample.length ? `e.g. ${r.sample.map((x) => `${x.name} ${x.qty} @ ₹${x.rate.toLocaleString("en-IN")}${x.kind === "material" ? " (material)" : ""}`).join("; ")}` : "",
+    ];
+    return parts.filter(Boolean).join(" ");
+  }, [...ACC, "/admin/items", "/admin/materials"]);
+}
 
 export async function saveLedger(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async () => {
@@ -215,7 +273,7 @@ export async function saveAccountsSettings(_: ActionState, fd: FormData): Promis
   }, ACC);
 }
 
-export async function rebuildBooksAction(_?: ActionState, __?: FormData): Promise<ActionState> {
+export async function rebuildBooksAction(): Promise<ActionState> {
   return run(async () => {
     const user = await requireAction("accounts.manage");
     const db = await getDb();
@@ -228,7 +286,7 @@ export async function rebuildBooksAction(_?: ActionState, __?: FormData): Promis
   }, ACC);
 }
 
-export async function setupAccounts(_?: ActionState, __?: FormData): Promise<ActionState> {
+export async function setupAccounts(): Promise<ActionState> {
   return run(async () => {
     await requireAction("accounts.manage");
     const db = await getDb();

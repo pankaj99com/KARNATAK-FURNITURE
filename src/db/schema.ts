@@ -243,7 +243,7 @@ export const stockMovements = pgTable(
   {
     id: serial("id").primaryKey(),
     materialId: text("material_id").notNull(),
-    type: text("type", { enum: ["purchase", "issued", "returned", "wastage", "adjustment"] }).notNull(),
+    type: text("type", { enum: ["opening", "purchase", "issued", "returned", "wastage", "adjustment"] }).notNull(),
     quantity: doublePrecision("quantity").notNull(),
     unitCostPaise: money("unit_cost_paise"),
     valuePaise: money("value_paise"),

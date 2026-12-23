@@ -23,7 +23,11 @@ export default async function LedgersPage({ searchParams }: { searchParams: Prom
     let grew = true;
     while (grew) {
       grew = false;
-      for (const g of groups) if (g.parentId != null && ids.has(g.parentId) && !ids.has(g.id)) (ids.add(g.id), (grew = true));
+      for (const g of groups)
+        if (g.parentId != null && ids.has(g.parentId) && !ids.has(g.id)) {
+          ids.add(g.id);
+          grew = true;
+        }
     }
   }
   const q = sp.q?.trim().toLowerCase();

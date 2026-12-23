@@ -44,13 +44,17 @@ export async function stockValue(db: DB, asOf: string) {
   return { materials: Number(m.v), items: Number(i.v), total: Number(m.v) + Number(i.v) };
 }
 
-/** Opening stock entered for items (not bought through a voucher). */
+/** Opening stock entered for items and raw materials (not bought through a voucher). */
 async function enteredOpeningStock(db: DB, asOf: string) {
   const [i] = await db
     .select({ v: sql<number>`coalesce(sum(${s.itemMovements.valuePaise}),0)::float8` })
     .from(s.itemMovements)
     .where(and(eq(s.itemMovements.type, "opening"), lte(s.itemMovements.date, asOf)));
-  return Number(i.v);
+  const [m] = await db
+    .select({ v: sql<number>`coalesce(sum(${s.stockMovements.valuePaise}),0)::float8` })
+    .from(s.stockMovements)
+    .where(and(eq(s.stockMovements.type, "opening"), lte(s.stockMovements.date, asOf)));
+  return Number(i.v) + Number(m.v);
 }
 
 const dayBefore = (d: string) => {
@@ -152,7 +156,11 @@ export async function ledgersUnder(db: DB, groupName: string) {
   let grew = true;
   while (grew) {
     grew = false;
-    for (const g of groups) if (g.parentId != null && ids.has(g.parentId) && !ids.has(g.id)) (ids.add(g.id), (grew = true));
+    for (const g of groups)
+      if (g.parentId != null && ids.has(g.parentId) && !ids.has(g.id)) {
+        ids.add(g.id);
+        grew = true;
+      }
   }
   return db
     .select()

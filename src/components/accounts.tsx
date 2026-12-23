@@ -14,7 +14,7 @@ export const ACCOUNTS_TABS = [
   { href: "/admin/accounts/outstanding", label: "Outstandings" },
   { href: "/admin/accounts/gst", label: "GST" },
   { href: "/admin/accounts/groups", label: "Groups" },
-  { href: "/admin/accounts/import", label: "Tally import" },
+  { href: "/admin/accounts/import", label: "Import data" },
   { href: "/admin/accounts/settings", label: "Settings" },
 ];
 

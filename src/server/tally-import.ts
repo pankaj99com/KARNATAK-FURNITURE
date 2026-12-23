@@ -99,7 +99,11 @@ export async function importTallyMasters(db: DB, data: Uint8Array): Promise<Impo
       let grew = true;
       while (grew) {
         grew = false;
-        for (const g of all) if (g.parentId != null && ids.has(g.parentId) && !ids.has(g.id)) (ids.add(g.id), (grew = true));
+        for (const g of all)
+          if (g.parentId != null && ids.has(g.parentId) && !ids.has(g.id)) {
+            ids.add(g.id);
+            grew = true;
+          }
       }
       return ids;
     };
