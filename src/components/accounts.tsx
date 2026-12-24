@@ -3,6 +3,7 @@ import { Field, Select, paise } from "@/components/ui";
 import { stateOptions } from "@/lib/gst-states";
 import type { schema as s } from "@/db";
 import type { StatementLine } from "@/lib/calc/accounts";
+import { getT } from "@/lib/lang";
 
 export const ACCOUNTS_TABS = [
   { href: "/admin/accounts", label: "Overview" },
@@ -18,17 +19,18 @@ export const ACCOUNTS_TABS = [
   { href: "/admin/accounts/settings", label: "Settings" },
 ];
 
-export function AccountsTabs({ active }: { active: string }) {
+export async function AccountsTabs({ active }: { active: string }) {
+  const tr = await getT();
   return (
-    <nav className="no-print mb-4 flex flex-wrap gap-1 border-b border-slate-200 pb-2" aria-label="Accounts">
+    <nav className="no-print mb-5 flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm" aria-label="Accounts">
       {ACCOUNTS_TABS.map((t) => (
         <Link
           key={t.href}
           href={t.href}
           aria-current={t.href === active ? "page" : undefined}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium ${t.href === active ? "bg-brand text-white" : "text-slate-700 hover:bg-slate-100"}`}
+          className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap ${t.href === active ? "bg-brand text-white shadow-sm" : "text-slate-700 hover:bg-slate-100"}`}
         >
-          {t.label}
+          {tr(t.label)}
         </Link>
       ))}
     </nav>
@@ -41,7 +43,7 @@ export function drcr(p: number) {
   return `${paise(Math.abs(p), 2)} ${p > 0 ? "Dr" : "Cr"}`;
 }
 
-export function DateRange({ base, from, to, extra, single }: { base: string; from?: string; to: string; extra?: React.ReactNode; single?: boolean }) {
+export async function DateRange({ base, from, to, extra, single }: { base: string; from?: string; to: string; extra?: React.ReactNode; single?: boolean }) {
   return (
     <form action={base} className="no-print mb-4 flex flex-wrap items-end gap-2">
       {!single && (
@@ -53,7 +55,7 @@ export function DateRange({ base, from, to, extra, single }: { base: string; fro
         <input type="date" name="to" defaultValue={to} className="input" />
       </Field>
       {extra}
-      <button className="btn-secondary">Show</button>
+      <button className="btn-secondary">{(await getT())("Show")}</button>
     </form>
   );
 }
@@ -79,23 +81,24 @@ function Line({ l, depth }: { l: StatementLine; depth: number }) {
 }
 
 /** Two-column (T-shaped) statement as Tally prints P&L and balance sheets. */
-export function TStatement({ leftTitle, rightTitle, left, right, leftTotal, rightTotal }: { leftTitle: string; rightTitle: string; left: StatementLine[]; right: StatementLine[]; leftTotal: number; rightTotal: number }) {
+export async function TStatement({ leftTitle, rightTitle, left, right, leftTotal, rightTotal }: { leftTitle: string; rightTitle: string; left: StatementLine[]; right: StatementLine[]; leftTotal: number; rightTotal: number }) {
+  const t = await getT();
   const total = Math.max(leftTotal, rightTotal);
   return (
-    <div className="grid overflow-hidden rounded-lg border border-slate-200 bg-white text-sm md:grid-cols-2">
+    <div className="card grid overflow-hidden text-sm md:grid-cols-2">
       {[
         { title: leftTitle, lines: left },
         { title: rightTitle, lines: right },
       ].map((side, i) => (
         <div key={i} className={`flex flex-col p-4 ${i === 0 ? "border-b md:border-r md:border-b-0" : ""} border-slate-200`}>
-          <div className="mb-2 border-b border-slate-200 pb-1 font-bold text-slate-800">{side.title}</div>
+          <div className="-mx-4 -mt-4 mb-3 bg-slate-100 px-4 py-2.5 text-xs font-bold tracking-wide text-slate-800 uppercase">{t(side.title)}</div>
           <div className="flex-1">
             {side.lines.map((l, j) => (
               <Line key={j} l={l} depth={0} />
             ))}
           </div>
-          <div className="mt-3 flex justify-between border-t border-slate-300 pt-2 font-bold">
-            <span>Total</span>
+          <div className="mt-3 flex justify-between border-t-2 border-slate-300 pt-2 text-base font-bold">
+            <span>{t("Total")}</span>
             <span className="tabular-nums">{paise(total, 2)}</span>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { getT } from "@/lib/lang";
 import { desc, inArray } from "drizzle-orm";
 import { getDb, schema as s } from "@/db";
 import { requirePage } from "@/lib/auth";
@@ -10,6 +11,7 @@ export const metadata = { title: "Dashboard" };
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   await requirePage("dashboard");
+  const t = await getT();
   const sp = await searchParams;
   const db = await getDb();
   const month = thisMonth();
@@ -37,7 +39,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={`This month (${month})`} />
+      <PageHeader title="Dashboard" subtitle={`${t("This month")} (${month})`} />
       {sp.denied && (
         <div className="mb-4">
           <Notice tone="warn">You don&apos;t have access to that page.</Notice>
@@ -54,14 +56,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         />
         <Kpi label="Cash in − out" value={money(cash.net)} tone={cash.net >= 0 ? "good" : "bad"} hint={`In ${money(cash.cashIn)} · Out ${money(cash.cashOut)}`} />
         <Kpi label="Receivables" value={money(due)} hint={`${recv.length} orders with balance`} />
-        <Kpi label="Work in progress" value={money(wip)} hint="Material + labour on open jobs" />
+        <Kpi label="Work in progress" value={money(wip)} hint={t("Material + labour on open jobs")} />
         <Kpi label="Overhead / sq ft" value={money(oh.rate, 2)} hint={oh.source === "allocated" ? `from ${num(oh.sqFt, 0)} sq ft last month` : "default (no history yet)"} />
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <Card title={`Needs attention (${attention})`}>
+        <Card title={`${t("Needs attention")} (${attention})`}>
           {attention === 0 ? (
-            <p className="text-sm text-slate-500">All clear.</p>
+            <p className="text-sm text-slate-600">{t("All clear.")}</p>
           ) : (
             <ul className="space-y-2 text-sm">
               {alerts.pendingApprovals.map((q) => (
@@ -104,7 +106,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Card>
         <Card title="Pipeline">
           <div className="mb-3 text-sm">
-            Open enquiries: <strong>{enquiries}</strong>
+            {t("Open enquiries")}: <strong>{enquiries}</strong>
           </div>
           <div className="flex flex-wrap gap-2">
             {stages.map((st) => (
@@ -112,13 +114,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 {stageLabel(st.stage)}: <strong>{st.n}</strong>
               </span>
             ))}
-            {!stages.length && <span className="text-sm text-slate-500">No jobs in production.</span>}
+            {!stages.length && <span className="text-sm text-slate-600">{t("No jobs in production.")}</span>}
           </div>
         </Card>
       </div>
 
       <div className="mt-5">
-        <Card title="Recent jobs" actions={<A href="/admin/production">Production board →</A>}>
+        <Card title="Recent jobs" actions={<A href="/admin/production">{t("Production board →")}</A>}>
           <Table head={["Order", "Status", "Stage", "Sq ft", "Value", "Due"]}>
             {inProd.map((o) => (
               <tr key={o.id}>

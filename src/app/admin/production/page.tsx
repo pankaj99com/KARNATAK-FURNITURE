@@ -6,11 +6,13 @@ import { ActionForm } from "@/components/ActionForm";
 import { A, PageHeader, Select, dateStr, num } from "@/components/ui";
 import { assignWorker, completeStage, qcDecision, startProduction } from "@/server/actions/production";
 import { lookups } from "@/server/lookups";
+import { getT } from "@/lib/lang";
 
 export const metadata = { title: "Production board" };
 
 export default async function ProductionPage() {
   const user = await requirePage("production.view");
+  const t = await getT();
   const db = await getDb();
   const L = await lookups();
   const orders = await db
@@ -53,9 +55,9 @@ export default async function ProductionPage() {
           const cards = visible.filter((o) => colOf(o) === col.id);
           if (isWorker && !cards.length) return null;
           return (
-            <section key={col.id} className="w-72 shrink-0 rounded-lg bg-slate-100 p-2" aria-label={col.name}>
+            <section key={col.id} className="w-72 shrink-0 rounded-xl border-t-4 border-t-accent bg-slate-100/90 p-2 shadow-sm" aria-label={col.name}>
               <h2 className="mb-2 flex justify-between px-1 text-sm font-semibold text-slate-700">
-                {col.name} <span>{cards.length}</span>
+                {t(col.name)} <span className="rounded-full bg-white px-2 text-xs">{cards.length}</span>
               </h2>
               <div className="space-y-2">
                 {cards.map((o) => {
@@ -131,7 +133,7 @@ export default async function ProductionPage() {
                     </article>
                   );
                 })}
-                {!cards.length && <p className="px-1 text-xs text-slate-500">Empty</p>}
+                {!cards.length && <p className="px-1 py-4 text-center text-xs text-slate-600">{t("Empty")}</p>}
               </div>
             </section>
           );

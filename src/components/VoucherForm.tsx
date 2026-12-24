@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ActionState } from "@/server/action";
+import { useT } from "./LangProvider";
 
 export type LedgerOpt = { id: number; name: string; group: string; cashBank: boolean };
 type Kind = "receipt" | "payment" | "contra" | "journal";
@@ -30,6 +31,7 @@ export function VoucherForm({
   initial?: { voucherId: number; date: string; narration: string; lines: { ledgerId: number; dr: number; cr: number; billRef: string | null }[] };
 }) {
   const router = useRouter();
+  const t = useT();
   const [state, formAction, pending] = useActionState(action, null);
   const byName = useMemo(() => new Map(ledgers.map((l) => [l.name, l])), [ledgers]);
   const nameOf = (id: number) => ledgers.find((l) => l.id === id)?.name ?? "";
@@ -90,7 +92,7 @@ export function VoucherForm({
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="payload" value={payload} />
-      <p className="text-sm text-slate-600">{HELP[type]}</p>
+      <p className="text-sm text-slate-600">{t(HELP[type])}</p>
       <datalist id="ledger-list">
         {ledgers.map((l) => (
           <option key={l.id} value={l.name}>
@@ -100,11 +102,11 @@ export function VoucherForm({
       </datalist>
       <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
         <label className="text-sm">
-          <span className="mb-1 block font-medium">Date</span>
+          <span className="mb-1 block font-medium">{t("Date")}</span>
           <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} required />
         </label>
         <label className="text-sm">
-          <span className="mb-1 block font-medium">Narration</span>
+          <span className="mb-1 block font-medium">{t("Narration")}</span>
           <input className="input" value={narration} onChange={(e) => setNarration(e.target.value)} maxLength={500} />
         </label>
       </div>
@@ -112,10 +114,10 @@ export function VoucherForm({
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-slate-50 text-left">
             <tr>
-              <th className="p-2">Ledger</th>
-              <th className="w-40 p-2">Debit</th>
-              <th className="w-40 p-2">Credit</th>
-              <th className="w-40 p-2">Against bill no.</th>
+              <th className="p-2">{t("Ledger")}</th>
+              <th className="w-40 p-2">{t("Debit")}</th>
+              <th className="w-40 p-2">{t("Credit")}</th>
+              <th className="w-40 p-2">{t("Against bill no.")}</th>
               <th className="p-2" />
             </tr>
           </thead>
@@ -123,7 +125,7 @@ export function VoucherForm({
             {lines.map((l, i) => (
               <tr key={l.key} className="border-t border-slate-100">
                 <td className="p-2">
-                  <input className="input" list="ledger-list" value={l.ledger} onChange={(e) => set(l.key, { ledger: e.target.value })} placeholder="Type to search ledgers" aria-label={`Line ${i + 1} ledger`} />
+                  <input className="input" list="ledger-list" value={l.ledger} onChange={(e) => set(l.key, { ledger: e.target.value })} placeholder={t("Type to search ledgers")} aria-label={`Line ${i + 1} ledger`} />
                   {l.ledger && byName.get(l.ledger) && <span className="text-xs text-slate-500">{byName.get(l.ledger)!.group}</span>}
                 </td>
                 <td className="p-2">
@@ -147,13 +149,13 @@ export function VoucherForm({
             <tr className="border-t font-semibold">
               <td className="p-2">
                 <button type="button" className="link" onClick={() => setLines((ls) => [...ls, { key: seq++, ledger: "", dr: "", cr: "", billRef: "" }])}>
-                  + Add line
+                  {t("+ Add line")}
                 </button>
               </td>
               <td className="p-2 tabular-nums">{fmt(dr)}</td>
               <td className="p-2 tabular-nums">{fmt(cr)}</td>
               <td className={`p-2 ${dr === cr ? "text-emerald-700" : "text-red-700"}`} colSpan={2}>
-                {dr === cr ? "Balanced" : `Difference ${fmt(Math.abs(dr - cr))}`}
+                {dr === cr ? t("Balanced") : `${t("Difference")} ${fmt(Math.abs(dr - cr))}`}
               </td>
             </tr>
           </tfoot>
@@ -162,7 +164,7 @@ export function VoucherForm({
       {unknown.length > 0 && <p className="text-sm text-red-700">Unknown ledger: {unknown.map((u) => u.ledger).join(", ")} – pick from the list or create it under Ledgers.</p>}
       <div className="flex items-center gap-3">
         <button className="btn" disabled={pending || dr !== cr || dr === 0 || unknown.length > 0}>
-          {pending ? "Saving…" : initial ? "Save changes" : "Save voucher"}
+          {pending ? t("Saving…") : t(initial ? "Save changes" : "Save voucher")}
         </button>
         {state?.error && (
           <span role="alert" className="text-sm font-medium text-red-700">

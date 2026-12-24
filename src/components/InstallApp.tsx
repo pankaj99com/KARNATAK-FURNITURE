@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "./LangProvider";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -15,6 +16,7 @@ export function InstallApp({ appName, variant = "banner" }: { appName: string; v
   const [ios, setIos] = useState(false);
   const [showIosHelp, setShowIosHelp] = useState(false);
   const [hidden, setHidden] = useState(true);
+  const t = useT();
 
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -62,7 +64,7 @@ export function InstallApp({ appName, variant = "banner" }: { appName: string; v
     return (
       <div className="px-3 pb-2">
         <button type="button" onClick={install} className="w-full rounded-md bg-accent px-3 py-2.5 text-left text-sm font-semibold text-white">
-          📲 Install app
+          📲 {t("Install app")}
         </button>
         {showIosHelp && <IosSteps appName={appName} dark />}
       </div>
@@ -76,10 +78,10 @@ export function InstallApp({ appName, variant = "banner" }: { appName: string; v
         </span>
         <span className="flex gap-2">
           <button type="button" onClick={install} className="btn">
-            Install app
+            {t("Install app")}
           </button>
           <button type="button" onClick={dismiss} className="btn-secondary" aria-label="Dismiss install suggestion">
-            Not now
+            {t("Not now")}
           </button>
         </span>
       </div>

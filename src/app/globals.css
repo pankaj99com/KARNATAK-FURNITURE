@@ -7,36 +7,83 @@
   --font-sans: var(--brand-font);
 }
 
+/*
+ * "Teak & Brass" theme. The grey scale is remapped to warm tones that are a step darker than Tailwind's
+ * defaults, so hints, notes and table text stay readable on white (WCAG AA for body text).
+ */
+@theme {
+  --color-slate-50: #fbf8f4;
+  --color-slate-100: #f3ece3;
+  --color-slate-200: #e5dacc;
+  --color-slate-300: #cbbba8;
+  --color-slate-400: #85766a;
+  --color-slate-500: #66594d;
+  --color-slate-600: #54483e;
+  --color-slate-700: #3f352d;
+  --color-slate-800: #2c241e;
+  --color-slate-900: #1d1814;
+}
+
 :root {
-  --brand-primary: #008080;
-  --brand-dark: #004f55;
-  --brand-accent: #f28c28;
-  --brand-font: Arial, Helvetica, sans-serif;
+  --brand-primary: #8a4b22;
+  --brand-dark: #2a1a12;
+  --brand-accent: #d9a441;
+  --brand-font: "Segoe UI", system-ui, Roboto, Arial, "Noto Sans Kannada", "Nirmala UI", sans-serif;
+  --surface: #ffffff;
+  --page: #f6f1ea;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--page);
+  color: #1d1814;
   font-family: var(--brand-font);
   -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+/* Kannada script needs a little more line height to stay legible. */
+html[lang="kn"] body {
+  line-height: 1.65;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--brand-accent) 40%, transparent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--brand-accent);
+  outline-offset: 2px;
 }
 
 @layer components {
   .input {
-    @apply min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand focus:ring-2 focus:ring-brand/30 focus:outline-none;
+    @apply min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-[15px] text-slate-900 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-accent/30 focus:outline-none disabled:bg-slate-100;
   }
   .btn {
-    @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50;
+    @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50;
+    @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-brand hover:text-brand active:translate-y-px disabled:opacity-50;
   }
   .btn-danger {
-    @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50;
+    @apply inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-800 disabled:opacity-50;
   }
   .link {
-    @apply font-medium text-brand underline-offset-2 hover:underline;
+    @apply font-semibold text-brand underline-offset-2 hover:underline;
   }
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(42,26,18,0.06),0_4px_16px_-8px_rgba(42,26,18,0.12)];
+  }
+}
+
+/* Thin, visible scrollbars for wide tables and Kanban boards. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbbba8 transparent;
 }
 
 @media print {
@@ -45,5 +92,8 @@ body {
   }
   body {
     background: white;
+  }
+  .card {
+    box-shadow: none;
   }
 }

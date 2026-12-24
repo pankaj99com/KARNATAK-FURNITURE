@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui";
 import { PrintButton } from "@/components/PrintButton";
 import { billsBoard, collectionsBoard, ordersBoard, payablesBoard, salesBoard, stockBoard, type Column } from "@/server/boards";
 import { today } from "@/server/core";
+import { getT } from "@/lib/lang";
 
 export const metadata = { title: "Boards" };
 
@@ -23,6 +24,7 @@ const FULL: Record<BoardId, { href: string; label: string }> = {
 
 export default async function BoardsPage({ searchParams }: { searchParams: Promise<{ b?: string; kind?: string; month?: string }> }) {
   const user = await requirePage();
+  const t = await getT();
   const allowed = boardsFor(user.role);
   if (!allowed.length) redirect("/admin?denied=1");
   const sp = await searchParams;
@@ -66,7 +68,7 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
         actions={
           <>
             <Link href={FULL[board.id].href} className="btn-secondary">
-              {FULL[board.id].label}
+              {t(FULL[board.id].label)}
             </Link>
             <PrintButton />
           </>
@@ -80,7 +82,7 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
             aria-current={b.id === board.id ? "page" : undefined}
             className={`rounded-md px-3 py-1.5 text-sm font-medium ${b.id === board.id ? "bg-brand text-white" : "text-slate-700 hover:bg-slate-100"}`}
           >
-            {b.label}
+            {t(b.label)}
           </Link>
         ))}
       </nav>
@@ -88,20 +90,20 @@ export default async function BoardsPage({ searchParams }: { searchParams: Promi
         <form className="no-print mb-3 flex flex-wrap items-end gap-2">
           <input type="hidden" name="b" value="bills" />
           <label className="text-sm">
-            <span className="mb-1 block font-medium">Month</span>
+            <span className="mb-1 block font-medium">{t("Month")}</span>
             <input type="month" name="month" defaultValue={month} className="input" />
           </label>
           {billKinds.length > 1 && (
             <label className="text-sm">
-              <span className="mb-1 block font-medium">Type</span>
+              <span className="mb-1 block font-medium">{t("Type")}</span>
               <select name="kind" defaultValue={kind ?? ""} className="input">
-                <option value="">Sales and purchases</option>
-                <option value="sale">Sales</option>
-                <option value="purchase">Purchases</option>
+                <option value="">{t("Sales and purchases")}</option>
+                <option value="sale">{t("Sales")}</option>
+                <option value="purchase">{t("Purchases")}</option>
               </select>
             </label>
           )}
-          <button className="btn-secondary">Show</button>
+          <button className="btn-secondary">{t("Show")}</button>
         </form>
       )}
       <p className="mb-2 text-sm text-slate-600">{cards} card(s)</p>

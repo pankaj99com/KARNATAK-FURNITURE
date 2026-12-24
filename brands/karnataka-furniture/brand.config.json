@@ -27,10 +27,10 @@
   "brand": {
     "logoPath": "logo.svg",
     "faviconPath": "favicon.svg",
-    "primaryColor": "#008080",
-    "darkColor": "#004F55",
-    "accentColor": "#F28C28",
-    "fontFamily": "Arial, Helvetica, sans-serif"
+    "primaryColor": "#8A4B22",
+    "darkColor": "#2A1A12",
+    "accentColor": "#D9A441",
+    "fontFamily": "\"Segoe UI\", system-ui, -apple-system, Roboto, Arial"
   },
 
   "locale": {

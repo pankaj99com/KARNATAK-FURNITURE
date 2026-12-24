@@ -104,6 +104,12 @@ The staff app installs like a native app, with its icon on the home screen, full
 - Name, colours and icons come from the brand config and logo (`/app.webmanifest`, `/icons/*`), so every client gets their own branded app with no extra files.
 - The service worker (`public/sw.js`) caches only static files and an offline screen. Business data is never stored on the phone.
 
+## 5b. Look and language
+
+The **Teak & Brass** theme comes from `brands/<id>/brand.config.json` (primary `#8A4B22`, dark `#2A1A12`, accent `#D9A441`); grey text is remapped to darker warm tones in `globals.css` so hints and notes stay readable. The menu is grouped (Overview, Sell, Make, Stock, Money, Admin) and highlights the current page.
+
+**Language:** English is the default. The **English | ಕನ್ನಡ** switch on the sign-in screen and at the bottom of the menu saves the choice in the browser for a year. Kannada covers menus, headings, buttons, form labels, table columns, statuses, board columns and common messages (`src/lib/i18n.ts`); any text without a translation stays in English. Printed GST invoices stay in English.
+
 ## 6. Roles
 
 | | admin | accounts | cashier | sales | store | supervisor | worker |

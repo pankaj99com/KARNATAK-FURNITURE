@@ -4,6 +4,7 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { computeBill } from "@/lib/calc/billing";
 import type { ActionState } from "@/server/action";
+import { useT } from "./LangProvider";
 
 export type PartyOpt = { id: number; name: string; stateCode: string | null; gstin: string | null; mobile: string | null };
 export type ItemOpt = { id: number; sku: string; name: string; unit: string; hsn: string; gst: number; sale: number; purchase: number; onHand: number };
@@ -43,6 +44,7 @@ export function BillForm({
   defaultParty?: PartyOpt | null;
 }) {
   const router = useRouter();
+  const t = useT();
   const [state, formAction, pending] = useActionState(action, null);
   const isSale = kind === "sale" || kind === "sale_return";
   const [date, setDate] = useState(today);
@@ -138,37 +140,37 @@ export function BillForm({
       <input type="hidden" name="payload" value={payload} />
       <section className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-4">
         <label className="text-sm">
-          <span className="mb-1 block font-medium">Date</span>
+          <span className="mb-1 block font-medium">{t("Date")}</span>
           <input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} required />
         </label>
         <div className="text-sm md:col-span-3">
-          <span className="mb-1 block font-medium">{isSale ? "Customer" : "Supplier"}</span>
+          <span className="mb-1 block font-medium">{t(isSale ? "Customer" : "Supplier")}</span>
           <div className="mb-2 flex flex-wrap gap-3">
             {(isSale ? (["walkin", "ledger", "new"] as const) : (["ledger", "new"] as const)).map((m) => (
               <label key={m} className="flex items-center gap-1.5">
                 <input type="radio" name="partyMode" checked={partyMode === m} onChange={() => setPartyMode(m)} className="h-4 w-4" />
-                {m === "walkin" ? "Walk-in / cash" : m === "ledger" ? `Existing ${isSale ? "customer" : "supplier"}` : `New ${isSale ? "customer" : "supplier"}`}
+                {t(m === "walkin" ? "Walk-in / cash" : m === "ledger" ? `Existing ${isSale ? "customer" : "supplier"}` : `New ${isSale ? "customer" : "supplier"}`)}
               </label>
             ))}
           </div>
           {partyMode === "walkin" && (
             <div className="grid gap-2 sm:grid-cols-2">
-              <input className="input" placeholder="Customer name (optional)" value={walkin.name} onChange={(e) => setWalkin({ ...walkin, name: e.target.value })} />
-              <input className="input" placeholder="Mobile (optional)" value={walkin.mobile} onChange={(e) => setWalkin({ ...walkin, mobile: e.target.value })} />
+              <input className="input" placeholder={t("Customer name (optional)")} value={walkin.name} onChange={(e) => setWalkin({ ...walkin, name: e.target.value })} />
+              <input className="input" placeholder={t("Mobile (optional)")} value={walkin.mobile} onChange={(e) => setWalkin({ ...walkin, mobile: e.target.value })} />
             </div>
           )}
           {partyMode === "ledger" && (
             <>
-              <input className="input" list="party-list" placeholder={`Type to search ${parties.length} ${isSale ? "customers" : "suppliers"}…`} value={partyText} onChange={(e) => setPartyText(e.target.value)} required />
+              <input className="input" list="party-list" placeholder={`${t("Search")}: ${parties.length} ${t(isSale ? "Customers" : "Suppliers")}…`} value={partyText} onChange={(e) => setPartyText(e.target.value)} required />
               <datalist id="party-list">
                 {parties.map((p) => (
                   <option key={p.id} value={label(p)} />
                 ))}
               </datalist>
-              {partyText && !selectedParty && <p className="mt-1 text-xs text-red-700">Pick a name from the list, or choose “New”.</p>}
+              {partyText && !selectedParty && <p className="mt-1 text-xs text-red-700">{t("Pick a name from the list, or choose “New”.")}</p>}
               {selectedParty && (
                 <p className="mt-1 text-xs text-slate-600">
-                  State {selectedParty.stateCode ?? "-"}
+                  {t("State")} {selectedParty.stateCode ?? "-"}
                   {selectedParty.gstin ? ` · GSTIN ${selectedParty.gstin}` : " · unregistered"}
                 </p>
               )}
@@ -176,10 +178,10 @@ export function BillForm({
           )}
           {partyMode === "new" && (
             <div className="grid gap-2 sm:grid-cols-3">
-              <input className="input" placeholder="Name *" value={np.name} onChange={(e) => setNp({ ...np, name: e.target.value })} required />
-              <input className="input" placeholder="Mobile" value={np.mobile} onChange={(e) => setNp({ ...np, mobile: e.target.value })} />
-              <input className="input" placeholder="GSTIN (if registered)" value={np.gstin} onChange={(e) => setNp({ ...np, gstin: e.target.value.toUpperCase() })} />
-              <input className="input sm:col-span-2" placeholder="Address" value={np.address} onChange={(e) => setNp({ ...np, address: e.target.value })} />
+              <input className="input" placeholder={t("Name *")} value={np.name} onChange={(e) => setNp({ ...np, name: e.target.value })} required />
+              <input className="input" placeholder={t("Mobile")} value={np.mobile} onChange={(e) => setNp({ ...np, mobile: e.target.value })} />
+              <input className="input" placeholder={t("GSTIN (if registered)")} value={np.gstin} onChange={(e) => setNp({ ...np, gstin: e.target.value.toUpperCase() })} />
+              <input className="input sm:col-span-2" placeholder={t("Address")} value={np.address} onChange={(e) => setNp({ ...np, address: e.target.value })} />
               <select className="input" value={np.stateCode} onChange={(e) => setNp({ ...np, stateCode: e.target.value })} aria-label="State">
                 {states.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -191,7 +193,7 @@ export function BillForm({
           )}
         </div>
         <label className="text-sm">
-          <span className="mb-1 block font-medium">Place of supply</span>
+          <span className="mb-1 block font-medium">{t("Place of supply")}</span>
           <select className="input" value={pos} onChange={(e) => setPos(e.target.value)}>
             {states.map((s) => (
               <option key={s.value} value={s.value}>
@@ -199,19 +201,19 @@ export function BillForm({
               </option>
             ))}
           </select>
-          <span className="mt-1 block text-xs text-slate-500">{interState ? "Inter-state: IGST" : "Within state: CGST + SGST"}</span>
+          <span className="mt-1 block text-xs text-slate-500">{t(interState ? "Inter-state: IGST" : "Within state: CGST + SGST")}</span>
         </label>
         <label className="text-sm">
-          <span className="mb-1 block font-medium">{isSale ? "Reference / PO no." : "Supplier bill no."}</span>
+          <span className="mb-1 block font-medium">{t(isSale ? "Reference / PO no." : "Supplier bill no.")}</span>
           <input className="input" value={refNumber} onChange={(e) => setRefNumber(e.target.value)} required={kind === "purchase"} />
         </label>
         <label className="text-sm">
-          <span className="mb-1 block font-medium">Due date (credit)</span>
+          <span className="mb-1 block font-medium">{t("Due date (credit)")}</span>
           <input type="date" className="input" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         </label>
         <label className="flex items-center gap-2 self-end pb-3 text-sm">
           <input type="checkbox" className="h-5 w-5" checked={inclusive} onChange={(e) => setInclusive(e.target.checked)} />
-          Rates include GST
+          {t("Rates include GST")}
         </label>
       </section>
 
@@ -225,14 +227,14 @@ export function BillForm({
           <thead className="bg-slate-50 text-left">
             <tr>
               <th className="p-2">#</th>
-              <th className="p-2">Item / description</th>
-              <th className="p-2 w-24">HSN</th>
-              <th className="p-2 w-20">Qty</th>
-              <th className="p-2 w-20">Unit</th>
-              <th className="p-2 w-28">Rate</th>
-              <th className="p-2 w-20">Disc %</th>
+              <th className="p-2">{t("Item / description")}</th>
+              <th className="p-2 w-24">{t("HSN")}</th>
+              <th className="p-2 w-20">{t("Qty")}</th>
+              <th className="p-2 w-20">{t("Unit")}</th>
+              <th className="p-2 w-28">{t("Rate")}</th>
+              <th className="p-2 w-20">{t("Disc %")}</th>
               <th className="p-2 w-24">GST %</th>
-              <th className="p-2 w-32 text-right">Amount</th>
+              <th className="p-2 w-32 text-right">{t("Amount")}</th>
               <th className="p-2" />
             </tr>
           </thead>
@@ -241,7 +243,7 @@ export function BillForm({
               <tr key={l.key} className="border-t border-slate-100 align-top">
                 <td className="p-2 pt-4 text-slate-500">{i + 1}</td>
                 <td className="p-2">
-                  <input className="input" list="pick-list" placeholder="Search item, or type a description" value={l.pick} onChange={(e) => pick(l.key, e.target.value)} aria-label={`Line ${i + 1} item`} />
+                  <input className="input" list="pick-list" placeholder={t("Search item, or type a description")} value={l.pick} onChange={(e) => pick(l.key, e.target.value)} aria-label={`Line ${i + 1} item`} />
                   {(l.itemId || l.materialId) && <input className="input mt-1" value={l.description} onChange={(e) => setLine(l.key, { description: e.target.value })} aria-label={`Line ${i + 1} description`} />}
                 </td>
                 <td className="p-2">
@@ -280,7 +282,7 @@ export function BillForm({
         </table>
         <div className="border-t border-slate-100 p-2">
           <button type="button" className="btn-secondary" onClick={() => setLines((ls) => [...ls, blankLine()])}>
-            + Add line
+            {t("+ Add line")}
           </button>
         </div>
       </section>
@@ -288,12 +290,12 @@ export function BillForm({
       <div className="grid gap-4 md:grid-cols-2">
         <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold">{isSale && kind === "sale" ? "Payment received now" : kind === "purchase" ? "Paid now" : "Refund now"}</h2>
+            <h2 className="font-semibold">{t(isSale && kind === "sale" ? "Payment received now" : kind === "purchase" ? "Paid now" : "Refund now")}</h2>
             <button type="button" className="link text-sm" onClick={() => setPays((p) => [...p, { key: seq++, mode: modes[0], amount: "", ref: "" }])}>
-              + Split payment
+              {t("+ Split payment")}
             </button>
           </div>
-          {pays.length === 0 && <p className="text-sm text-slate-500">Nothing paid now – the full amount stays outstanding.</p>}
+          {pays.length === 0 && <p className="text-sm text-slate-500">{t("Nothing paid now – the full amount stays outstanding.")}</p>}
           {pays.map((p) => (
             <div key={p.key} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2">
               <select className="input" value={p.mode} onChange={(e) => setPays((ps) => ps.map((x) => (x.key === p.key ? { ...x, mode: e.target.value } : x)))} aria-label="Mode">
@@ -301,8 +303,8 @@ export function BillForm({
                   <option key={m}>{m}</option>
                 ))}
               </select>
-              <input className="input" inputMode="decimal" placeholder="Amount" value={p.amount} onChange={(e) => setPays((ps) => ps.map((x) => (x.key === p.key ? { ...x, amount: e.target.value } : x)))} aria-label="Amount" />
-              <input className="input" placeholder="UTR / ref" value={p.ref} onChange={(e) => setPays((ps) => ps.map((x) => (x.key === p.key ? { ...x, ref: e.target.value } : x)))} aria-label="Reference" />
+              <input className="input" inputMode="decimal" placeholder={t("Amount")} value={p.amount} onChange={(e) => setPays((ps) => ps.map((x) => (x.key === p.key ? { ...x, amount: e.target.value } : x)))} aria-label="Amount" />
+              <input className="input" placeholder={t("UTR / ref")} value={p.ref} onChange={(e) => setPays((ps) => ps.map((x) => (x.key === p.key ? { ...x, ref: e.target.value } : x)))} aria-label="Reference" />
               <button type="button" className="btn-secondary px-3" onClick={() => setPays((ps) => ps.filter((x) => x.key !== p.key))} aria-label="Remove payment">
                 ✕
               </button>
@@ -314,11 +316,11 @@ export function BillForm({
               className="link text-sm"
               onClick={() => setPays((ps) => ps.map((x, i) => (i === 0 ? { ...x, amount: String((totals.totalPaise - (paid - Math.round((Number(x.amount) || 0) * 100))) / 100) } : x)))}
             >
-              Fill balance in first row
+              {t("Fill balance in first row")}
             </button>
           )}
           <label className="block text-sm">
-            <span className="mb-1 block font-medium">Notes (printed)</span>
+            <span className="mb-1 block font-medium">{t("Notes (printed)")}</span>
             <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
           </label>
         </section>
@@ -335,18 +337,18 @@ export function BillForm({
             )}
             <Row k="Round off" v={fmt(totals.roundOffPaise)} />
             <div className="flex justify-between border-t border-slate-300 pt-2 text-xl font-bold">
-              <dt>Total</dt>
+              <dt>{t("Total")}</dt>
               <dd>₹{fmt(totals.totalPaise)}</dd>
             </div>
             <Row k="Paid now" v={fmt(paid)} />
             <div className={`flex justify-between font-semibold ${totals.totalPaise - paid > 0 ? "text-amber-700" : "text-emerald-700"}`}>
-              <dt>Balance due</dt>
+              <dt>{t("Balance due")}</dt>
               <dd>{fmt(totals.totalPaise - paid)}</dd>
             </div>
           </dl>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button className="btn" disabled={pending || totals.totalPaise <= 0 || (partyMode === "ledger" && !selectedParty)}>
-              {pending ? "Saving…" : "Save & print"}
+              {pending ? t("Saving…") : t("Save & print")}
             </button>
             {state?.error && (
               <span role="alert" className="text-sm font-medium text-red-700">
@@ -366,9 +368,10 @@ function label(p: PartyOpt) {
 }
 
 function Row({ k, v }: { k: string; v: string }) {
+  const t = useT();
   return (
     <div className="flex justify-between">
-      <dt className="text-slate-600">{k}</dt>
+      <dt className="text-slate-600">{t(k)}</dt>
       <dd>{v}</dd>
     </div>
   );
