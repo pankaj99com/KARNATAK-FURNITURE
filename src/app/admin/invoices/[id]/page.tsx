@@ -24,7 +24,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const mat = L.materials.find((m) => m.id === o.materialId);
 
   return (
-    <div className="mx-auto max-w-3xl bg-white p-6 text-sm print:p-0">
+    <div data-no-translate className="mx-auto max-w-3xl bg-white p-6 text-sm print:p-0">
       <div className="no-print mb-4 flex justify-end">
         <PrintButton />
       </div>

@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     "--brand-font": `${b.fontFamily}, "Noto Sans Kannada", "Nirmala UI", "Tunga", sans-serif`,
   } as React.CSSProperties;
   return (
-    <html lang={lang} style={style}>
+    <html lang={lang} style={style} className={lang === "kn" ? "kn-pending" : undefined}>
       <body>
         <LangProvider lang={lang}>{children}</LangProvider>
       </body>

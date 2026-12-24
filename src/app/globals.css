@@ -50,6 +50,17 @@ html[lang="kn"] body {
   line-height: 1.65;
 }
 
+/* Kannada mode: hide the page until it is translated, so English never flashes. Shown anyway after 1.5 s. */
+html.kn-pending:not(.kn-ready) body {
+  visibility: hidden;
+  animation: kn-reveal 0s linear 1.5s forwards;
+}
+@keyframes kn-reveal {
+  to {
+    visibility: visible;
+  }
+}
+
 ::selection {
   background: color-mix(in srgb, var(--brand-accent) 40%, transparent);
 }

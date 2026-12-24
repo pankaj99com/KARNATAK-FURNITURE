@@ -108,7 +108,7 @@ The staff app installs like a native app, with its icon on the home screen, full
 
 The **Teak & Brass** theme comes from `brands/<id>/brand.config.json` (primary `#8A4B22`, dark `#2A1A12`, accent `#D9A441`); grey text is remapped to darker warm tones in `globals.css` so hints and notes stay readable. The menu is grouped (Overview, Sell, Make, Stock, Money, Admin) and highlights the current page.
 
-**Language:** English is the default. The **English | ಕನ್ನಡ** switch on the sign-in screen and at the bottom of the menu saves the choice in the browser for a year. Kannada covers menus, headings, buttons, form labels, table columns, statuses, board columns and common messages (`src/lib/i18n.ts`); any text without a translation stays in English. Printed GST invoices stay in English.
+**Language:** English is the default. The **English | ಕನ್ನಡ** switch on the sign-in screen and at the bottom of the menu saves the choice in the browser for a year. In Kannada the whole interface changes: menus, headings, buttons, labels, help text, placeholders, statuses, messages, dates, report and Tally group names and auto-voucher narrations (`src/lib/i18n.ts`, `src/lib/i18n-kn.ts`). `KannadaDom` translates anything rendered on the page after load. Data you typed (customer, supplier, ledger and item names, notes), emails, document numbers and audit details stay as entered. Tally menu paths and printed GST invoices/bills stay in English. To translate a new string, add it to `KN_MORE` (exact text) or `KN_PATTERNS` (text with numbers or names).
 
 ## 6. Roles
 

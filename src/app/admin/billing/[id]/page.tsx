@@ -68,7 +68,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         </div>
       </div>
 
-      <article className="mx-auto max-w-4xl bg-white p-6 text-sm shadow-sm print:max-w-none print:p-0 print:shadow-none">
+      <article data-no-translate className="mx-auto max-w-4xl bg-white p-6 text-sm shadow-sm print:max-w-none print:p-0 print:shadow-none">
         {b.status === "cancelled" && <div className="mb-3 rounded border-2 border-red-600 p-2 text-center text-lg font-bold text-red-700">CANCELLED</div>}
         <header className="flex items-start justify-between gap-4 border-b pb-4">
           <div className="flex gap-3">

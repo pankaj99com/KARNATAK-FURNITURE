@@ -1,8 +1,10 @@
 /**
- * Interface language. English is the default; Kannada covers menus, headings, buttons, labels, table columns,
- * statuses and common messages. Any text without a translation stays in English, so nothing ever disappears.
- * Printed GST documents stay in English on purpose.
+ * Interface language. English is the default. In Kannada every interface text is translated: exact phrases,
+ * phrases wrapped in punctuation, and patterns for text that mixes words with numbers, names or dates.
+ * Data people type (names, notes) and printed GST documents stay as they are.
  */
+import { KN_MORE, KN_PATTERNS, knDates } from "./i18n-kn";
+
 export type Lang = "en" | "kn";
 export const LANGS: { id: Lang; label: string }[] = [
   { id: "en", label: "English" },
@@ -644,12 +646,71 @@ const KN_PREFIX: [string, string][] = [
   ["User saved", "ಬಳಕೆದಾರ ಉಳಿಸಲಾಗಿದೆ"],
 ];
 
-export function translate(lang: Lang, text: string): string {
-  if (lang === "en" || !text) return text;
-  const exact = KN[text] ?? KN[text.trim()];
-  if (exact) return exact;
-  for (const [en, kn] of KN_PREFIX) if (text.startsWith(en)) return kn + text.slice(en.length);
-  return text;
+const ALL: Record<string, string> = { ...KN_MORE, ...KN };
+
+const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+const exact = (s: string) => ALL[s] ?? ALL[norm(s)];
+
+/** Translates one fragment of text to Kannada; returns it unchanged when nothing matches. */
+function toKannada(text: string): string {
+  const core = norm(text);
+  if (!core || !/[A-Za-z]/.test(core)) return knDates(text);
+  const hit = exact(core);
+  if (hit) return keepSpace(text, hit);
+  // Punctuation around a known phrase: "Day Book →", "← Previous", "Status:", "· Paid", "(inactive)", ", then …".
+  const m = core.match(/^([\s·•,;:()\-–—←+✓↗→]*)(.*?)([\s·•,;:.()\-–—→↗]*)$/);
+  if (m && m[2] && (m[1] || m[3])) {
+    const lead = core.slice(m[1].length);
+    const trail = core.slice(0, core.length - m[3].length);
+    for (const [pre, mid, post] of [
+      [m[1], lead, ""],
+      ["", trail, m[3]],
+      [m[1], m[2], m[3]],
+    ]) {
+      const inner = exact(mid) ?? patterns(mid);
+      if (inner && inner !== mid) return keepSpace(text, `${pre}${inner}${post}`);
+    }
+  }
+  const p = patterns(core);
+  if (p) return keepSpace(text, knDates(p));
+  for (const [en, kn] of KN_PREFIX) if (core.startsWith(en)) return keepSpace(text, kn + knDates(core.slice(en.length)));
+  // "Wardrobe · Owner", "Study table – Teak", "Structure → Fabrication": translate each part.
+  for (const sep of [" · ", " – ", " → "]) {
+    if (core.includes(sep)) {
+      const parts = core.split(sep).map((x) => toKannada(x));
+      return keepSpace(text, parts.join(sep));
+    }
+  }
+  return keepSpace(text, inline(knDates(core)));
 }
 
-export const hasTranslation = (text: string) => text in KN;
+/** Units and short phrases inside otherwise untranslatable text (numbers, codes, names). */
+const INLINE: [RegExp, string][] = [
+  [/\(reorder at ([-\d.,]+)\)/g, "(ಮರು-ಆರ್ಡರ್ ಮಟ್ಟ $1)"],
+  [/(\d) pcs\b/g, "$1 ಪೀಸ್"],
+  [/(\d) sq ft\b/g, "$1 ಚದರ ಅಡಿ"],
+  [/(\d) sets?\b/g, "$1 ಸೆಟ್"],
+  [/(\d) ft\)/g, "$1 ಅಡಿ)"],
+  [/(\d) Nos\b/g, "$1 ಸಂಖ್ಯೆ"],
+  [/\bdue (\d)/g, "ಬಾಕಿ $1"],
+  [/\bdays\b/g, "ದಿನಗಳು"],
+];
+const inline = (s: string) => INLINE.reduce((acc, [re, to]) => acc.replace(re, to), s);
+
+function patterns(s: string): string | null {
+  for (const [re, fn] of KN_PATTERNS) {
+    const m = s.match(re);
+    if (m) return fn(m, (x) => toKannada(x));
+  }
+  return null;
+}
+
+/** Keep the original leading/trailing spaces so text next to links and numbers stays spaced. */
+const keepSpace = (orig: string, out: string) => `${orig.match(/^\s*/)?.[0] ?? ""}${out}${orig.match(/\s*$/)?.[0] ?? ""}`;
+
+export function translate(lang: Lang, text: string): string {
+  if (lang === "en" || !text) return text;
+  return toKannada(text);
+}
+
+export const hasTranslation = (text: string) => norm(text) in ALL;
